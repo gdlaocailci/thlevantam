@@ -1181,6 +1181,8 @@ async function thucThiTaiDuLieuVaVeLuoi(vungHienThi, cheDoTaiNgam = false, epLam
                 GVCN_THEO_LOP: cacheParsed.GVCN_THEO_LOP || {},
                 SI_SO_THEO_LOP: cacheParsed.SI_SO_THEO_LOP || {},
                 DIEM_DANH_SDB: snapshotParsed.DIEM_DANH_SDB || {},
+                KY_SO_SDB: snapshotParsed.KY_SO_SDB || {},
+                VGCA_UPLOAD_HANDLER_URL: snapshotParsed.VGCA_UPLOAD_HANDLER_URL || '',
                 TU_DIEN_HO_TEN_GV: cacheParsed.TU_DIEN_HO_TEN_GV || {},
                 MAP_EMAIL_GV: cacheParsed.MAP_EMAIL_GV || tuDienEmailSangGiaoVienSDB || {},
                 DANH_SACH_GIAO_VIEN: cacheParsed.DANH_SACH_GIAO_VIEN || []
@@ -1281,6 +1283,8 @@ async function thucThiTaiDuLieuVaVeLuoi(vungHienThi, cheDoTaiNgam = false, epLam
                 NAM_HOC: duLieuSever.NAM_HOC || '',
                 SO_DAU_BAI: duLieuSever.SO_DAU_BAI || [],
                 DIEM_DANH_SDB: duLieuSever.DIEM_DANH_SDB || {},
+                KY_SO_SDB: duLieuSever.KY_SO_SDB || {},
+                VGCA_UPLOAD_HANDLER_URL: duLieuSever.VGCA_UPLOAD_HANDLER_URL || '',
                 DATA_TKB: duLieuSever.DATA_TKB || [],
                 TKB_HIEN_TAI: duLieuSever.TKB_HIEN_TAI || [],
                 DS_TUAN_CO_DU_LIEU: duLieuSever.DS_TUAN_CO_DU_LIEU || [],
@@ -1405,6 +1409,14 @@ function khoiTaoDuLieuSoDauBai(duLieuSever) {
     });
     if (duLieuSever.DIEM_DANH_SDB && typeof duLieuSever.DIEM_DANH_SDB === 'object') {
         window.duLieuDiemDanhSDB = { ...duLieuSever.DIEM_DANH_SDB };
+    }
+    if (duLieuSever.KY_SO_SDB && typeof duLieuSever.KY_SO_SDB === 'object') {
+        window.duLieuKySoSDB = { ...duLieuSever.KY_SO_SDB };
+    } else if (!window.duLieuKySoSDB) {
+        window.duLieuKySoSDB = {};
+    }
+    if (duLieuSever.VGCA_UPLOAD_HANDLER_URL) {
+        window.VGCA_UPLOAD_HANDLER_URL = duLieuSever.VGCA_UPLOAD_HANDLER_URL;
     }
 
     let nguonHoTen = duLieuSever.TU_DIEN_HO_TEN_GV || (typeof thongSoHocVu !== 'undefined' && thongSoHocVu.TU_DIEN_HO_TEN_GV) || (typeof window.thongSoHocVu !== 'undefined' && window.thongSoHocVu.TU_DIEN_HO_TEN_GV) || {};
@@ -2696,7 +2708,8 @@ function thucThiKetXuatSoDauBaiLenLuoi() {
             htmlNutGiaoAnLop = `<div class="hide-on-print flex flex-wrap items-center gap-1.5"><span class="text-xs font-bold text-blue-800">Giáo án lớp ${lopChon}:</span>${dsBtnGa}</div>`;
         }
     }
-    let htmlNutGiaoAnTuan = [htmlNutGiaoAnCaNhan, htmlNutGiaoAnLop].filter(Boolean).join('');
+    let htmlBadgeKySoSDB = (typeof window.taoHtmlBadgeKySoSDB === 'function') ? window.taoHtmlBadgeKySoSDB(maxTuanChon, lopChon) : '';
+    let htmlNutGiaoAnTuan = [htmlNutGiaoAnCaNhan, htmlNutGiaoAnLop, htmlBadgeKySoSDB].filter(Boolean).join('');
     let theHienThiQuyen = `<div class="mb-1.5 px-2.5 py-1.5 bg-blue-50 border border-blue-300 shadow-sm text-xs rounded flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 animate-pulse-once"><div class="flex flex-wrap items-center gap-1.5"><span class="font-bold text-blue-800">Giáo viên:</span> <span class="text-blue-700 font-extrabold">${madinhdanhGV || 'Chưa nhận diện'}</span>${htmlNutGiaoAnTuan}</div><div class="text-left sm:text-right sm:max-w-[60%]"><span class="font-bold text-blue-800">Được phân công dạy:</span> <span class="text-blue-700 font-semibold italic">${chuoiMonDay}</span></div></div>`;
 
     let danhSachThu = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6"];
@@ -5850,6 +5863,9 @@ window.kichHoatGhiNhanXet = function(loai, tenNguoiDung) {
                 <button type="button" id="btnLuuModalYKienSDB" onclick="luuYKienNhanXetTuModal()" class="min-w-[78px] px-4 py-1 text-[13px] text-slate-900 border border-[#8a9ba8] rounded-[3px] hover:border-[#4b83c3] active:translate-y-[0.5px] cursor-pointer shadow-xs font-medium" style="background: linear-gradient(180deg, #ffffff 0%, #e1e6eb 100%);">
                     Lưu
                 </button>
+                <button type="button" id="btnLuuVaKySoModalYKienSDB" onclick="luuVaKySoYKienTuModal()" class="min-w-[110px] px-3.5 py-1 text-[13px] text-white border border-blue-700 rounded-[3px] bg-blue-600 hover:bg-blue-700 active:translate-y-[0.5px] cursor-pointer shadow-xs font-semibold">
+                    ✍️ Lưu &amp; Ký số
+                </button>
                 <button type="button" id="btnDongModalYKienSDB" onclick="dongModalCapNhatYKienSDB()" class="min-w-[78px] px-4 py-1 text-[13px] text-slate-900 border border-[#8a9ba8] rounded-[3px] hover:border-[#4b83c3] active:translate-y-[0.5px] cursor-pointer shadow-xs font-medium" style="background: linear-gradient(180deg, #ffffff 0%, #e1e6eb 100%);">
                     Đóng
                 </button>
@@ -6296,6 +6312,9 @@ window.taiBoSungTuanCuSoDauBai = async function(tuanSo) {
         if (duLieuMoi.DIEM_DANH_SDB && typeof duLieuMoi.DIEM_DANH_SDB === 'object') {
             window.duLieuDiemDanhSDB = { ...(window.duLieuDiemDanhSDB || {}), ...duLieuMoi.DIEM_DANH_SDB };
         }
+        if (duLieuMoi.KY_SO_SDB && typeof duLieuMoi.KY_SO_SDB === 'object') {
+            window.duLieuKySoSDB = { ...(window.duLieuKySoSDB || {}), ...duLieuMoi.KY_SO_SDB };
+        }
         if (duLieuMoi.PPCT_LUY_KE_TRUOC_CUA_SO) {
             window.ppctLuyKeTheoTuanSDB = window.ppctLuyKeTheoTuanSDB || {};
             window.ppctLuyKeTheoTuanSDB[tNum] = duLieuMoi.PPCT_LUY_KE_TRUOC_CUA_SO;
@@ -6426,4 +6445,357 @@ window.taiBoSungTuanCuSoDauBai = async function(tuanSo) {
     } finally {
         delete window._dangTaiTuanCuSDB[tNum];
     }
+};
+
+
+// ==============================================================================
+// TÍCH HỢP KÝ SỐ PDF NỐI TIẾP (GVCN -> BGH) CHO SỔ ĐẦU BÀI
+// ==============================================================================
+
+window.taoHtmlBadgeKySoSDB = function (tuanSo, lopChon) {
+    let t = parseInt(String(tuanSo || '').replace(/\D/g, ''), 10) || 0;
+    let l = String(lopChon || '').trim().toUpperCase();
+    if (!t || !l) return '';
+    let rec = (window.duLieuKySoSDB && window.duLieuKySoSDB[t + '_' + l]) || null;
+    if (!rec || !rec.linkXem) return '';
+
+    let daKyBGH = Boolean(rec.bghKy);
+    let daKyGVCN = Boolean(rec.gvcnKy);
+    let nhan = (daKyBGH && daKyGVCN) ? '✅ Đã ký số (GVCN & BGH)' : (daKyBGH ? '🖋️ BGH đã ký số' : (daKyGVCN ? '🖋️ GVCN đã ký số' : '📄 PDF đã ký số'));
+    let mau = (daKyBGH && daKyGVCN)
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+        : 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100';
+    let title = [
+        daKyGVCN ? ('GVCN: ' + rec.gvcnKy + ' (' + rec.ptGvcn + ' - ' + rec.tgGvcn + ')') : '',
+        daKyBGH ? ('BGH: ' + rec.bghKy + ' (' + rec.ptBgh + ' - ' + rec.tgBgh + ')') : ''
+    ].filter(Boolean).join(' | ');
+
+    return `<a href="${rec.linkXem}" target="_blank" rel="noopener" class="hide-on-print px-2 py-0.5 rounded border text-xs font-bold inline-flex items-center gap-1 shadow-xs ${mau}" title="${title.replace(/"/g, '&quot;')}">${nhan}</a>`;
+};
+
+window.taoDocDefPdfSoDauBai_ = function (tuanSo, lopHienTai) {
+    let khungGoc = document.querySelector('#vungHienThiSoDauBai .bang-so-dau-bai-container');
+    let ngayHeader = (khungGoc?.querySelector('.header-ngay')?.innerText || '').trim();
+    let namHoc = (typeof namHocHienTai !== 'undefined' && namHocHienTai)
+        ? namHocHienTai
+        : (document.getElementById('menuHienThiNamHoc')?.innerText || '').trim();
+
+    let headers = ['THỨ', 'TIẾT', 'C.CẦN', 'MÔN', 'TIẾT PPCT', 'TÊN BÀI DẠY', 'NHẬN XÉT CỦA GV', 'XẾP LOẠI', 'GIÁO VIÊN DẠY'];
+    let dayGroups = [];
+    let currentGroup = null;
+
+    if (khungGoc) {
+        let ths = khungGoc.querySelectorAll('table thead th');
+        if (ths.length >= 9) {
+            headers = Array.from(ths).slice(0, 9).map(th => (th.innerText || '').trim());
+        }
+
+        let rows = khungGoc.querySelectorAll('table tbody tr');
+        rows.forEach(tr => {
+            let cells = Array.from(tr.children).filter(el => el.tagName === 'TD');
+            if (cells.length === 0) return;
+
+            let docGiaTriO = (td) => {
+                if (!td) return '';
+                let cloneTd = td.cloneNode(true);
+                let inputsGoc = td.querySelectorAll('input, textarea, select');
+                let inputsClone = cloneTd.querySelectorAll('input, textarea, select');
+                inputsGoc.forEach((inp, idx) => {
+                    let c = inputsClone[idx];
+                    if (!c) return;
+                    let val = '';
+                    if (inp.tagName === 'SELECT') {
+                        val = inp.options && inp.selectedIndex >= 0 ? inp.options[inp.selectedIndex].text : (inp.value || '');
+                    } else {
+                        val = inp.value || '';
+                    }
+                    let t = val.trim();
+                    if (t === '...' || t === '-Chọn-' || t === '--Chọn--') val = '';
+                    c.replaceWith(document.createTextNode(val));
+                });
+                cloneTd.querySelectorAll('.hide-on-print, button').forEach(el => el.remove());
+                let rawCT = td.getAttribute('data-chitiet-cc');
+                if (rawCT) {
+                    try {
+                        let ct = JSON.parse(decodeURIComponent(rawCT));
+                        if (ct && ct.tongSiSo > 0) {
+                            let p = ct.vangCoPhep || 0, kp = ct.vangKhongPhep || 0;
+                            return `${ct.coMat}/${ct.tongSiSo}` + ((p > 0 || kp > 0) ? `\n(P:${p}, KP:${kp})` : '');
+                        }
+                    } catch (e) {}
+                }
+                let txt = (cloneTd.innerText || cloneTd.textContent || '').replace(/\u00a0/g, ' ').trim();
+                if (txt === '...' || txt === '-Chọn-' || txt === '--Chọn--') return '';
+                return txt;
+            };
+
+            let hasThu = cells[0].hasAttribute('rowspan') || cells.length >= 9;
+            if (hasThu) {
+                let rawThu = docGiaTriO(cells[0]).replace(/^(Thứ\s*\d+|Chủ\s*nhật)\s*(\d{2}\/\d{2}\/\d{4})/i, '$1\n$2');
+                currentGroup = { thuText: rawThu, rows: [] };
+                dayGroups.push(currentGroup);
+                let rest = cells.slice(1, 9).map(docGiaTriO);
+                while (rest.length < 8) rest.push('');
+                currentGroup.rows.push(rest);
+            } else if (currentGroup) {
+                let rest = cells.slice(0, 8).map(docGiaTriO);
+                while (rest.length < 8) rest.push('');
+                currentGroup.rows.push(rest);
+            }
+        });
+    }
+
+    const colWidths = [52, 22, 34, 54, 28, '*', 115, 38, 76];
+    const buildHeaderRow = () => headers.map(h => ({
+        text: h,
+        bold: true,
+        fontSize: 8.5,
+        alignment: 'center',
+        fillColor: '#f1f5f9',
+        color: '#0f172a',
+        margin: [2, 3, 2, 3]
+    }));
+
+    const buildTableForGroups = (groups, isPageBreakBefore) => {
+        const body = [buildHeaderRow()];
+        groups.forEach(g => {
+            const rs = Math.max(1, g.rows.length);
+            g.rows.forEach((r8, rIdx) => {
+                const rowCells = [];
+                if (rIdx === 0) {
+                    rowCells.push({
+                        text: g.thuText,
+                        rowSpan: rs,
+                        bold: true,
+                        fontSize: 8,
+                        alignment: 'center',
+                        margin: [1, 2, 1, 2]
+                    });
+                } else {
+                    rowCells.push({});
+                }
+                r8.forEach((val, cIdx) => {
+                    const alignCenter = (cIdx === 0 || cIdx === 1 || cIdx === 3 || cIdx === 6);
+                    rowCells.push({
+                        text: val,
+                        fontSize: 7.5,
+                        alignment: alignCenter ? 'center' : 'left',
+                        margin: [1.5, 0.7, 1.5, 0.7]
+                    });
+                });
+                body.push(rowCells);
+            });
+        });
+
+        return {
+            ...(isPageBreakBefore ? { pageBreak: 'before' } : {}),
+            table: {
+                headerRows: 1,
+                dontBreakRows: true,
+                widths: colWidths,
+                body: body
+            },
+            layout: {
+                hLineWidth: () => 0.6,
+                vLineWidth: () => 0.6,
+                hLineColor: () => '#64748b',
+                vLineColor: () => '#64748b',
+                paddingLeft: () => 1.5,
+                paddingRight: () => 1.5,
+                paddingTop: () => 0.5,
+                paddingBottom: () => 0.5
+            }
+        };
+    };
+
+    // Dùng 1 bảng thống nhất (headerRows: 1, dontBreakRows: true) để không bao giờ sinh trang trắng dư thừa
+
+    let nxGvcn = document.getElementById('txtNxGVCN')?.value || '';
+    let kyGvcn = document.getElementById('txtKyGVCN')?.value || '';
+    let nxBgh = document.getElementById('txtNxBGH')?.value || '';
+    let kyBgh = document.getElementById('txtKyBGH')?.value || '';
+
+    const content = [
+        { text: 'SỔ ĐẦU BÀI ĐIỆN TỬ', fontSize: 13, bold: true, alignment: 'center', margin: [0, 0, 0, 2] },
+        {
+            text: `${namHoc ? `Năm học: ${namHoc}   |   ` : ''}Tuần: ${tuanSo}   |   Lớp: ${lopHienTai}`,
+            fontSize: 10,
+            alignment: 'center',
+            margin: [0, 0, 0, 4]
+        },
+        {
+            columns: [
+                { text: `LỚP: ${lopHienTai}`, bold: true, fontSize: 10, width: 'auto' },
+                { text: ngayHeader, italics: true, fontSize: 9.5, alignment: 'center', width: '*', color: '#475569' },
+                { text: `TUẦN ${tuanSo}`, bold: true, fontSize: 10, alignment: 'right', width: 'auto' }
+            ],
+            margin: [0, 0, 0, 4]
+        }
+    ];
+
+    if (dayGroups.length > 0) {
+        content.push(buildTableForGroups(dayGroups, false));
+    }
+
+    content.push({
+        unbreakable: true,
+        margin: [0, 12, 0, 0],
+        columns: [
+            {
+                width: '50%',
+                stack: [
+                    { text: 'Nhận xét của GVCN:', bold: true, fontSize: 9.5 },
+                    { text: nxGvcn || ' ', fontSize: 9.5, margin: [0, 3, 12, 10] },
+                    { text: 'Giáo viên chủ nhiệm', bold: true, italics: true, fontSize: 9.5, alignment: 'center' },
+                    { text: kyGvcn || ' ', bold: true, fontSize: 9.5, alignment: 'center', margin: [0, 52, 0, 0] }
+                ]
+            },
+            {
+                width: '50%',
+                stack: [
+                    { text: 'Nhận xét của BGH:', bold: true, fontSize: 9.5 },
+                    { text: nxBgh || ' ', fontSize: 9.5, margin: [0, 3, 0, 10] },
+                    { text: 'Ban Giám hiệu', bold: true, italics: true, fontSize: 9.5, alignment: 'center' },
+                    { text: kyBgh || ' ', bold: true, fontSize: 9.5, alignment: 'center', margin: [0, 52, 0, 0] }
+                ]
+            }
+        ]
+    });
+
+    return {
+        pageSize: 'A4',
+        pageOrientation: 'landscape',
+        pageMargins: [18, 12, 18, 12],
+        defaultStyle: { font: 'Roboto', fontSize: 9, color: '#0f172a' },
+        content: content
+    };
+};
+
+window.taoDocDefPdfSoDauBaiChoLop_ = function (tuanSo, lopMucTieu, lopDangMo) {
+    let lTarget = String(lopMucTieu || '').trim().toUpperCase();
+    let lCur = String(lopDangMo || '').trim().toUpperCase();
+    if (!lTarget || lTarget === lCur) {
+        return window.taoDocDefPdfSoDauBai_(tuanSo, lTarget || lCur);
+    }
+    let selLop = document.getElementById('chonLopSo');
+    if (!selLop) return window.taoDocDefPdfSoDauBai_(tuanSo, lTarget);
+    let giaTriCu = selLop.value;
+    try {
+        let optMatch = Array.from(selLop.options).find(o => String(o.value || '').trim().toUpperCase() === lTarget);
+        if (optMatch) selLop.value = optMatch.value;
+        if (typeof thucThiKetXuatSoDauBaiLenLuoi === 'function') thucThiKetXuatSoDauBaiLenLuoi();
+        return window.taoDocDefPdfSoDauBai_(tuanSo, lTarget);
+    } finally {
+        selLop.value = giaTriCu;
+        if (typeof thucThiKetXuatSoDauBaiLenLuoi === 'function') thucThiKetXuatSoDauBaiLenLuoi();
+    }
+};
+
+window.luuVaKySoYKienTuModal = async function () {
+    let modal = document.getElementById('modalCapNhatYKienSDB');
+    if (!modal) return;
+    let loai = modal.getAttribute('data-loai') || 'GVCN';
+    let tenDayDu = modal.getAttribute('data-tendaydu') || '';
+    let tuanSo = parseInt(modal.getAttribute('data-tuan') || '0', 10) || 0;
+    let lopHienTai = String(modal.getAttribute('data-lop') || '').trim().toUpperCase();
+
+    let dsLopMucTieu = [lopHienTai];
+    if (loai === 'BGH' && typeof window.tinhToanPhamViLopApDungBGH === 'function') {
+        let kqPhamVi = window.tinhToanPhamViLopApDungBGH(tuanSo, lopHienTai);
+        if (kqPhamVi && Array.isArray(kqPhamVi.dsChuaKy) && kqPhamVi.dsChuaKy.length > 0) {
+            dsLopMucTieu = kqPhamVi.dsChuaKy;
+        } else if (kqPhamVi && Array.isArray(kqPhamVi.dsUngVien) && kqPhamVi.dsUngVien.length > 0) {
+            dsLopMucTieu = kqPhamVi.dsUngVien;
+        }
+    }
+
+    if (typeof window.luuYKienNhanXetTuModal !== 'function') {
+        return alert('Không tìm thấy hàm lưu ý kiến nhận xét.');
+    }
+
+    await window.luuYKienNhanXetTuModal();
+    if (document.getElementById('modalCapNhatYKienSDB')) return;
+
+    if (!window.KySoTichHop || typeof window.KySoTichHop.moModalKySo !== 'function') {
+        return alert('Đã lưu ý kiến, nhưng chưa tải được module KySoTichHop.js.');
+    }
+
+    const danhSachTaiLieu = dsLopMucTieu.map(lopItem => {
+        let lopNorm = String(lopItem || '').trim().toUpperCase();
+        let khoa = tuanSo + '_' + lopNorm;
+        let banGhiCu = (window.duLieuKySoSDB && window.duLieuKySoSDB[khoa]) || null;
+        let fileIdCu = (banGhiCu && banGhiCu.fileId) ? banGhiCu.fileId : '';
+        let tenFilePdf = `SDB_Tuan${tuanSo}_${lopNorm}.pdf`;
+
+        return {
+            id: khoa,
+            tenFile: tenFilePdf,
+            nhanHienThi: tenFilePdf + (banGhiCu ? ((banGhiCu.gvcnKy && banGhiCu.bghKy) ? ' (GVCN & BGH đã ký)' : (banGhiCu.gvcnKy ? ' (GVCN đã ký)' : (banGhiCu.bghKy ? ' (BGH đã ký)' : ''))) : ''),
+            fileIdCu: fileIdCu,
+            tuan: tuanSo,
+            lop: lopNorm,
+            vaiTro: loai,
+            taiPdfTruocKhiKy: async function () {
+                let b64 = '';
+                if (fileIdCu) {
+                    const resCu = await fetchVoiCoCheThuLai(
+                        `${CAU_HINH_FRONTEND.URL_API_MAY_CHU}?thaoTac=layPdfKySoSDB&fileId=${encodeURIComponent(fileIdCu)}`
+                    );
+                    const jsonCu = await resCu.json();
+                    if (jsonCu && jsonCu.trangThai === 'thanh_cong' && jsonCu.pdfBase64) {
+                        b64 = jsonCu.pdfBase64;
+                    }
+                }
+                if (!b64) {
+                    let docDef = window.taoDocDefPdfSoDauBaiChoLop_(tuanSo, lopNorm, lopHienTai);
+                    b64 = await window.KySoTichHop.taoPdfBase64TuPdfMake(docDef);
+                }
+                return { pdfBase64: b64 };
+            }
+        };
+    });
+
+    let soLopDaKy = 0;
+
+    window.KySoTichHop.moModalKySo(danhSachTaiLieu, {
+        apiUrl: CAU_HINH_FRONTEND.URL_API_MAY_CHU,
+        vgcaUploadHandlerUrl: (typeof CAU_HINH_FRONTEND !== 'undefined' && CAU_HINH_FRONTEND.VGCA_UPLOAD_HANDLER_URL) || window.VGCA_UPLOAD_HANDLER_URL || '',
+        onSigned: async function (ketQuaKy) {
+            const tl = ketQuaKy.taiLieu || {};
+            const lopKy = tl.lop || lopHienTai;
+            const khoaKy = tuanSo + '_' + lopKy;
+            const resLuu = await fetchVoiCoCheThuLai(CAU_HINH_FRONTEND.URL_API_MAY_CHU, {
+                method: 'POST',
+                body: JSON.stringify({
+                    thaoTac: 'luuKetQuaKySoSDB',
+                    namHoc: (typeof namHocHienTai !== 'undefined' && namHocHienTai) ? namHocHienTai : '',
+                    tuan: tuanSo,
+                    lop: lopKy,
+                    vaiTro: loai,
+                    nguoiKy: tenDayDu || (typeof maGvDangNhapHeThong !== 'undefined' ? maGvDangNhapHeThong : ''),
+                    phuongThuc: ketQuaKy.phuongThuc || 'VGCA_USB',
+                    fileIdCu: tl.fileIdCu || '',
+                    pdfBase64: ketQuaKy.pdfBase64
+                })
+            });
+            const jsonLuu = await resLuu.json();
+            if (jsonLuu && jsonLuu.trangThai === 'thanh_cong' && jsonLuu.banGhi) {
+                if (!window.duLieuKySoSDB) window.duLieuKySoSDB = {};
+                window.duLieuKySoSDB[khoaKy] = jsonLuu.banGhi;
+                soLopDaKy++;
+            } else {
+                throw new Error((jsonLuu && jsonLuu.thongBao) || `Lưu PDF đã ký lớp ${lopKy} thất bại.`);
+            }
+        },
+        onAllFinished: async function () {
+            if (typeof thucThiKetXuatSoDauBaiLenLuoi === 'function') {
+                thucThiKetXuatSoDauBaiLenLuoi();
+            } else if (typeof ketXuatSoDauBaiLenLuoi === 'function') {
+                ketXuatSoDauBaiLenLuoi();
+            }
+            if (soLopDaKy > 0) {
+                alert(`✅ Đã ký số thành công (${loai}) cho ${soLopDaKy} lớp (Tuần ${tuanSo})!`);
+            }
+        }
+    });
 };
