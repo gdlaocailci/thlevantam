@@ -4,6 +4,7 @@
 const CAU_HINH_FRONTEND = {
     // Giữ lại URL cũ làm dự phòng cho giai đoạn chuyển giao hoặc chạy Webhook
     URL_API_MAY_CHU: 'https://script.google.com/macros/s/AKfycbzz3ye7fAjDjOEZYyoktHLxutkej070vKFi7DCiwKAeC4CuX7_yYD8QDTz80bfvewEk/exec',
+    VGCA_UPLOAD_HANDLER_URL: 'https://vgca-upload.khotailieuht.workers.dev/',
     TEN_DU_AN: 'QUẢN LÝ CHƯƠNG TRÌNH DẠY HỌC THÔNG MINH',
     MA_DU_AN: 'levantam',
     
