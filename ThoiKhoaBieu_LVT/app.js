@@ -1058,19 +1058,8 @@ async function khoiTaoGiaoDien() {
 }
 
 window.kichHoatTaiNgamCacPhanHeKhac = function() {
-    // Phân bổ tải ngầm lệch pha (Staggered Loading) để không nghẽn máy chủ GAS và không đơ UI
-    setTimeout(() => {
-        if (typeof taiDuLieuSoDauBaiTuMayChu === 'function') taiDuLieuSoDauBaiTuMayChu();
-    }, 2000);
-    setTimeout(() => {
-        if (typeof taiCayDanhMucThongKe === 'function' && (!window.cayDanhMucThongKe || Object.keys(window.cayDanhMucThongKe).length === 0)) taiCayDanhMucThongKe();
-    }, 4500);
-    setTimeout(() => {
-        if (typeof taiDuLieuPhanCongTuMayChu === 'function' && (!window.danhSachGV || window.danhSachGV.length === 0)) taiDuLieuPhanCongTuMayChu();
-    }, 7000);
-    setTimeout(() => {
-        if (typeof taiDuLieuKhungChuongTrinhTuMayChu === 'function' && (!window.duLieuBangKCT || window.duLieuBangKCT.length === 0)) taiDuLieuKhungChuongTrinhTuMayChu();
-    }, 9500);
+    // [TỐI ƯU KHỞI ĐỘNG]: Không tải ngầm Sổ đầu bài, Thống kê, Phân công, Khung chương trình lúc mới mở trang.
+    // Các phân hệ này sẽ được kích hoạt tải theo nhu cầu (Lazy Load) khi người dùng bấm mở tab tương ứng trong kichHoatTab().
 };
 
 let khoaTaiTKB = false;
@@ -1349,7 +1338,7 @@ function locTheoGiaoVien() {
         duLieuTkbHienTai.forEach(t => {
             if (t.maGv) {
                 let gvTkb = t.maGv.trim().toLowerCase();
-                let tapHopGvTkb = gvTkb.split(/[,;&-]/).map(g => g.trim());
+                let tapHopGvTkb = gvTkb.split(/[,;&]/).map(g => g.trim());
                 
                 // Kiểm tra xem giáo viên trong ô TKB có khớp với BẤT KỲ giáo viên nào đang lọc không
                 let coKhop = tapHopGvTkb.some(g => danhSachLocLC.includes(g));
@@ -1412,7 +1401,7 @@ function locTheoGiaoVien() {
         let isTarget = true;
         
         if (dangLocGiaoVien) {
-            let tapHopGvGoc = gvGoc.split(/[,;&-]/).map(g => g.trim());
+            let tapHopGvGoc = gvGoc.split(/[,;&]/).map(g => g.trim());
             isTarget = tapHopGvGoc.some(g => danhSachLocLC.includes(g));
         }
         
@@ -1557,7 +1546,7 @@ window.kiemTraVaXuLyTrungGiaoVienKhiXep = function(inputEl, tenGvMoi) {
         let utKhac = parseInt(uuTienMon[monKhac]) || 99;
         let lopKhacLaHDTN = window.laTietHoatDongTapTheDuocPhepTrung(monKhac, utKhac);
         
-        let tapGv = gvVal.toLowerCase().normalize('NFC').split(/[,;&-]/).map(s => s.trim());
+        let tapGv = gvVal.toLowerCase().normalize('NFC').split(/[,;&]/).map(s => s.trim());
         if (tapGv.includes(tenGvMoiNorm) || gvVal.toLowerCase().normalize('NFC') === tenGvMoiNorm) {
             dsLopTrung.push({
                 lop: lopKhac,
@@ -1584,7 +1573,7 @@ window.kiemTraVaXuLyTrungGiaoVienKhiXep = function(inputEl, tenGvMoi) {
                 let utAn = parseInt(uuTienMon[monAn]) || 99;
                 let lopAnLaHDTN = window.laTietHoatDongTapTheDuocPhepTrung(monAn, utAn);
                 
-                let tapGvAn = String(tietGoc.maGv).toLowerCase().normalize('NFC').split(/[,;&-]/).map(s => s.trim());
+                let tapGvAn = String(tietGoc.maGv).toLowerCase().normalize('NFC').split(/[,;&]/).map(s => s.trim());
                 if (tapGvAn.includes(tenGvMoiNorm) || String(tietGoc.maGv).toLowerCase().normalize('NFC') === tenGvMoiNorm) {
                     dsLopTrung.push({
                         lop: tietGoc.maLop + ' (ẩn)',
@@ -1649,7 +1638,7 @@ window.kiemTraGvCoBanTaiTietKhac = function(tenGvNorm, thu, buoi, tiet, lopBoQua
 
         let gvVal = oGv.value.trim();
         if (!gvVal || gvVal === '--' || gvVal === '---') continue;
-        let tapGv = gvVal.toLowerCase().normalize('NFC').split(/[,;&-]/).map(s => s.trim());
+        let tapGv = gvVal.toLowerCase().normalize('NFC').split(/[,;&]/).map(s => s.trim());
         if (tapGv.includes(tenGvNorm) || gvVal.toLowerCase().normalize('NFC') === tenGvNorm) {
             return true;
         }
@@ -1667,7 +1656,7 @@ window.kiemTraGvCoBanTaiTietKhac = function(tenGvNorm, thu, buoi, tiet, lopBoQua
             let tietSoGoc = String(tietGoc.tiet || '').trim();
             if (thuGoc === thu && buoiGoc === buoi && tietSoGoc === String(tiet)) {
                 let gvAnNorm = String(tietGoc.maGv).toLowerCase().normalize('NFC');
-                let tapGvAn = gvAnNorm.split(/[,;&-]/).map(s => s.trim());
+                let tapGvAn = gvAnNorm.split(/[,;&]/).map(s => s.trim());
                 if (tapGvAn.includes(tenGvNorm) || gvAnNorm === tenGvNorm) {
                     return true;
                 }
