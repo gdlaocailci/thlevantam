@@ -219,6 +219,20 @@ window.luuCacheDaTuanTKB = function(tuan, nguonTruyXuat, dsTiet, daXacThucMayChu
     } catch (e) {}
 };
 
+// TKB cố định luân phiên: tuần chẵn dùng sheet TKB_CoDinh_Chan (nếu có), tuần lẻ dùng TKB_CoDinh.
+// Mẫu TKB cố định trong bộ nhớ đệm được tách theo chẵn/lẻ để tuần tương lai hiển thị đúng khung của tuần đó.
+window.laTuanChanTKB = function(tuan) {
+    let t = parseInt(String(tuan || '').replace(/\D/g, ''), 10) || 0;
+    return t > 0 && t % 2 === 0;
+};
+window.khoaMauCoDinhTKB = function(namHoc, tuan) {
+    return `${namHoc}_TKB_CoDinh_TEMPLATE_${window.laTuanChanTKB(tuan) ? 'CHAN' : 'LE'}`;
+};
+window.nhanTkbCoDinhTheoTuan = function(tuan) {
+    let coChanLe = typeof thongSoHocVu !== 'undefined' && thongSoHocVu && thongSoHocVu.TKB_CHAN_LE === true;
+    return coChanLe ? (window.laTuanChanTKB(tuan) ? 'TKB cố định tuần chẵn' : 'TKB cố định tuần lẻ') : 'TKB cố định';
+};
+
 // Sàng lọc dữ liệu TKB của một tuần từ tất cả các nguồn đã có sẵn trong RAM & Storage (Bao gồm cả kho DATA_TKB của Sổ đầu bài)
 window.sangLocTkbTuanDaCo = function(tuanMucTieu, nguonTruyXuat) {
     window.khoiPhucCacheDaTuanTKB();
@@ -359,7 +373,7 @@ window.sangLocTkbTuanDaCo = function(tuanMucTieu, nguonTruyXuat) {
 
     // 4. Nếu là tuần tương lai (TKB_CoDinh), kiểm tra xem đã có mẫu TKB_CoDinh trong bộ nhớ chưa
     if (nguon === 'TKB_CoDinh') {
-        let khoaMauCoDinh = `${namHoc}_TKB_CoDinh_TEMPLATE`;
+        let khoaMauCoDinh = window.khoaMauCoDinhTKB(namHoc, tuanSo);
         if (window.boNhoTkbTheoTuan[khoaMauCoDinh] && Array.isArray(window.boNhoTkbTheoTuan[khoaMauCoDinh]) && window.boNhoTkbTheoTuan[khoaMauCoDinh].length > 0) {
             let dsClone = window.boNhoTkbTheoTuan[khoaMauCoDinh].map(t => ({
                 ...t,
@@ -1099,7 +1113,7 @@ async function taiDuLieuTKB(coCache = false, nguonTruyXuat = 'TKB_HIEN_TAI', epD
     }
 
     khoaTaiTKB = true;
-    let nhanNguon = nguonTruyXuat === 'DATA_TKB' ? 'Dữ liệu quá khứ' : (nguonTruyXuat === 'TKB_CoDinh' ? 'Dự kiến cố định' : 'Hệ thống hiện tại');
+    let nhanNguon = nguonTruyXuat === 'DATA_TKB' ? 'Dữ liệu quá khứ' : (nguonTruyXuat === 'TKB_CoDinh' ? ('Dự kiến – ' + window.nhanTkbCoDinhTheoTuan(tuanMucTieu)) : 'Hệ thống hiện tại');
 
     if (!coCache) {
         vungHienThi.innerHTML = `<tr><td class="text-center text-blue-600 font-bold py-10 reactbits-fade-in text-lg" style="font-family:'Times New Roman',Times,serif;"><div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-3"></div>Đang tải TKB Tuần ${tuanMucTieu} từ [${nhanNguon}]...</td></tr>`;
@@ -1131,7 +1145,7 @@ async function taiDuLieuTKB(coCache = false, nguonTruyXuat = 'TKB_HIEN_TAI', epD
                 window.luuCacheDaTuanTKB(tuanMucTieu, nguonTruyXuat, duLieu, true);
                 if (nguonTruyXuat === 'TKB_CoDinh') {
                     let namHoc = (typeof thongSoHocVu !== 'undefined' && thongSoHocVu.NAM_HOC) ? String(thongSoHocVu.NAM_HOC).trim() : '';
-                    let khoaMau = `${namHoc}_TKB_CoDinh_TEMPLATE`;
+                    let khoaMau = window.khoaMauCoDinhTKB(namHoc, tuanMucTieu);
                     window.boNhoTkbTheoTuan[khoaMau] = duLieu;
                     window.tapTuanTkbDaXacThucPhien.add(khoaMau);
                 }
@@ -2976,7 +2990,22 @@ async function luuDuLieu(event, loaiLuu, tuDongLuu = false) {
     }
     
     if (!tuDongLuu) {
-        if (loaiLuu === 'codinh') { if (!confirm("CẢNH BÁO: Thao tác này sẽ ghi đè toàn bộ TKB hiện tại làm TKB Gốc Cố Định cho toàn trường. Bấm OK để tiếp tục.")) return; }
+        if (loaiLuu === 'codinh') {
+            let goiY = window.laTuanChanTKB(tuanDangXem) ? '2' : '1';
+            let chon = prompt(
+                `LƯU TKB ĐANG HIỂN THỊ (Tuần ${tuanDangXem}) LÀM TKB CỐ ĐỊNH CHO TOÀN TRƯỜNG.\n\n` +
+                `Chọn loại TKB cố định (nhập số):\n` +
+                `  1 = TKB TUẦN LẺ (Tuần 1, 3, 5, ...)\n` +
+                `  2 = TKB TUẦN CHẴN (Tuần 2, 4, 6, ...)\n` +
+                `  3 = DÙNG CHUNG mọi tuần (tắt luân phiên chẵn/lẻ)\n\n` +
+                `Khi đã có TKB tuần chẵn, bấm [Tuần mới] sẽ tự lấy đúng TKB theo tuần chẵn/lẻ. Tiết PPCT và tên bài vẫn tịnh tiến như cũ.`, goiY);
+            if (chon === null) return;
+            chon = String(chon).trim();
+            if (!['1', '2', '3'].includes(chon)) { alert('Chỉ nhập 1, 2 hoặc 3.'); return; }
+            window._loaiCoDinhDangLuu = chon === '2' ? 'chan' : (chon === '3' ? 'chung' : 'le');
+            let tenLoai = chon === '2' ? 'TUẦN CHẴN' : (chon === '3' ? 'DÙNG CHUNG (tắt luân phiên)' : 'TUẦN LẺ');
+            if (!confirm(`CẢNH BÁO: Ghi đè TKB cố định ${tenLoai} của toàn trường bằng TKB đang hiển thị. Bấm OK để tiếp tục.`)) return;
+        }
         if (loaiLuu === 'tuan') { if (!confirm(`Xác nhận: Gán và lưu toàn bộ dữ liệu trên lưới (Tuần ${tuanDangXem} kèm thời gian) vào Thời khóa biểu hiện tại trên máy chủ?`)) return; }
     }
     if (loaiLuu === 'tuan' || loaiLuu === 'khoiphuc') {
@@ -3082,7 +3111,7 @@ async function luuDuLieu(event, loaiLuu, tuDongLuu = false) {
 
         const phanHoi = await fetchVoiCoCheThuLai(CAU_HINH_FRONTEND.URL_API_MAY_CHU, { 
             method: 'POST', 
-            body: JSON.stringify({ thaoTac: 'luuDuLieu', loaiLuu: loaiLuu, tuan: tuanDangXem, ngayDauTuan: ngayDauTuanUI, duLieu: dsTietLuoi }) 
+            body: JSON.stringify({ thaoTac: 'luuDuLieu', loaiLuu: loaiLuu, loaiCoDinh: (loaiLuu === 'codinh' ? (window._loaiCoDinhDangLuu || 'le') : undefined), tuan: tuanDangXem, ngayDauTuan: ngayDauTuanUI, duLieu: dsTietLuoi }) 
         });
         const ketQua = await phanHoi.json();
         
@@ -3121,10 +3150,30 @@ async function luuDuLieu(event, loaiLuu, tuDongLuu = false) {
                     window.luuCacheDaTuanTKB(tuanDangXem, 'DATA_TKB', dsTietLuoi, true);
                 } else if (loaiLuu === 'codinh') {
                     let namHoc = (typeof thongSoHocVu !== 'undefined' && thongSoHocVu.NAM_HOC) ? String(thongSoHocVu.NAM_HOC).trim() : '';
-                    let khoaMau = `${namHoc}_TKB_CoDinh_TEMPLATE`;
-                    window.boNhoTkbTheoTuan[khoaMau] = dsTietLuoi;
-                    window.tapTuanTkbDaXacThucPhien.add(khoaMau);
-                    window.luuCacheDaTuanTKB(tuanDangXem, 'TKB_CoDinh', dsTietLuoi, true);
+                    let loaiCD = window._loaiCoDinhDangLuu || 'le';
+                    if (typeof thongSoHocVu !== 'undefined') thongSoHocVu.TKB_CHAN_LE = (ketQua.tkbChanLe === true);
+                    // Xóa mẫu cũ + cache các tuần tương lai đã dựng từ mẫu cũ, rồi gán mẫu mới đúng loại
+                    Object.keys(window.boNhoTkbTheoTuan || {}).forEach(k => {
+                        if (k.indexOf('_TKB_CoDinh_') !== -1) { delete window.boNhoTkbTheoTuan[k]; window.tapTuanTkbDaXacThucPhien.delete(k); }
+                    });
+                    if (loaiCD === 'chan') window.boNhoTkbTheoTuan[`${namHoc}_TKB_CoDinh_TEMPLATE_CHAN`] = dsTietLuoi;
+                    else {
+                        window.boNhoTkbTheoTuan[`${namHoc}_TKB_CoDinh_TEMPLATE_LE`] = dsTietLuoi;
+                        if (loaiCD === 'chung') window.boNhoTkbTheoTuan[`${namHoc}_TKB_CoDinh_TEMPLATE_CHAN`] = dsTietLuoi;
+                    }
+                    // Đồng bộ trang Phân phối chương trình: bỏ mẫu TKB cố định cũ theo lớp (sẽ nạp lại đúng mẫu chẵn/lẻ)
+                    if (window.khoTkbCoDinhLopPPCT) Object.keys(window.khoTkbCoDinhLopPPCT).forEach(k => delete window.khoTkbCoDinhLopPPCT[k]);
+                    if (window.khoTkbTuanLopPPCT) {
+                        let tuanHTXoa = parseInt(thongSoHocVu && thongSoHocVu.TUAN_HIEN_TAI, 10) || 0;
+                        Object.keys(window.khoTkbTuanLopPPCT).forEach(k => { if ((parseInt(k, 10) || 0) > tuanHTXoa) delete window.khoTkbTuanLopPPCT[k]; });
+                    }
+                    window._loaiCoDinhDangLuu = null;
+                    try {
+                        let kCacheCD = window.layKhoaCachLy('SmartTKB_CacheDaTuan_V2');
+                        let strCD = JSON.stringify(window.boNhoTkbTheoTuan);
+                        try { sessionStorage.setItem(kCacheCD, strCD); } catch (e1) {}
+                        try { localStorage.setItem(kCacheCD, strCD); } catch (e2) {}
+                    } catch (eCD) {}
                 }
 
                 document.querySelectorAll('td[data-thaydoi="true"]').forEach(td => {
@@ -3260,8 +3309,26 @@ window.xoaPhienDangNhap = function() {
     } catch (e) {}
 };
 
+// Máy chủ chỉ gửi dòng phân quyền của chính người đang đăng nhập (che email người khác).
+// Khi cấu hình đang có chưa phải bản lọc cho tài khoản này -> bổ sung quyền riêng nhận được lúc đăng nhập.
+window.ganQuyenTuPhienVaoCauHinh = function(email) {
+    const e = String(email || '').trim().toLowerCase();
+    const p = (typeof window.layPhienMayChu === 'function') ? window.layPhienMayChu() : null;
+    if (!e || !p || String(p.email || '').toLowerCase() !== e) return;
+    if (typeof thongSoHocVu === 'undefined' || !thongSoHocVu) return;
+    if (thongSoHocVu.LOC_THEO_EMAIL === e) return; // Cấu hình đã lọc đúng cho tài khoản này -> dùng nguyên
+    if (!thongSoHocVu.MA_TRAN_PHAN_QUYEN) thongSoHocVu.MA_TRAN_PHAN_QUYEN = {};
+    const coDong = Object.keys(thongSoHocVu.MA_TRAN_PHAN_QUYEN).some(k => String(k).trim().toLowerCase() === e);
+    if (!coDong && p.coDongRieng && p.quyenRieng) thongSoHocVu.MA_TRAN_PHAN_QUYEN[e] = p.quyenRieng;
+    if (p.laQuanTri) {
+        if (!Array.isArray(thongSoHocVu.DANH_SACH_QUAN_TRI)) thongSoHocVu.DANH_SACH_QUAN_TRI = [];
+        if (!thongSoHocVu.DANH_SACH_QUAN_TRI.some(x => String(x).trim().toLowerCase() === e)) thongSoHocVu.DANH_SACH_QUAN_TRI.push(e);
+    }
+};
+
 window.apDungPhienDangNhap = function(thongTin) {
     if (!thongTin || !thongTin.email) return false;
+    window.ganQuyenTuPhienVaoCauHinh(thongTin.email);
     const dinhDanhHeThong = thongTin.email;
     const tenHienThi = thongTin.name || dinhDanhHeThong;
     const anhDaiDien = thongTin.picture || '';
@@ -3279,6 +3346,11 @@ window.apDungPhienDangNhap = function(thongTin) {
         nutDangNhap.classList.replace('border-slate-500', 'border-red-500');
         nutDangNhap.onclick = function() {
             if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?')) {
+                try {
+                    let pCu = (typeof window.layPhienMayChu === 'function') ? window.layPhienMayChu() : null;
+                    if (pCu) fetch(CAU_HINH_FRONTEND.URL_API_MAY_CHU, { method: 'POST', keepalive: true, body: JSON.stringify({ thaoTac: 'dangXuatPhien', phien: pCu.phien }) }).catch(() => {});
+                } catch (eDX) {}
+                if (typeof window.xoaPhienMayChu === 'function') window.xoaPhienMayChu();
                 window.xoaPhienDangNhap();
                 try { sessionStorage.setItem('SDB_BO_QUA_SSO', '1'); } catch (e) {}
                 window.location.reload();
@@ -3317,6 +3389,13 @@ window.khoiPhucPhienDangNhap = function() {
         if (!raw) return false;
         const phien = JSON.parse(raw);
         if (!phien || !phien.email) return false;
+        // Bảo mật: chỉ khôi phục khi còn mã phiên máy chủ hợp lệ của đúng tài khoản này; nếu không -> yêu cầu đăng nhập lại
+        const phienMC = (typeof window.layPhienMayChu === 'function') ? window.layPhienMayChu() : null;
+        if (!phienMC || String(phienMC.email || '').toLowerCase() !== String(phien.email).trim().toLowerCase()) {
+            window.xoaPhienDangNhap();
+            if (typeof window.xoaPhienMayChu === 'function') window.xoaPhienMayChu();
+            return false;
+        }
         return window.apDungPhienDangNhap(phien);
     } catch (e) {
         return false;
@@ -3371,8 +3450,33 @@ async function xuLyLayThongTin(maTokenTruyCap) {
         const phanHoi = await fetchVoiCoCheThuLai('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${maTokenTruyCap}` } });
         const duLieuXacThuc = await phanHoi.json();
         
+        // Xin máy chủ xác minh với Google và cấp mã phiên đăng nhập (bắt buộc để được lưu/sửa dữ liệu)
+        let goiDangNhap = { thaoTac: 'dangNhapPhien' };
+        if (maTokenTruyCap === '__HT_SSO_BRIDGE__') {
+            goiDangNhap.idToken = (window.HT_SSO && typeof HT_SSO.getValidToken === 'function') ? HT_SSO.getValidToken() : '';
+        } else {
+            goiDangNhap.accessToken = maTokenTruyCap;
+        }
+        const phanHoiPhien = await fetch(CAU_HINH_FRONTEND.URL_API_MAY_CHU, { method: 'POST', body: JSON.stringify(goiDangNhap) });
+        const kqPhien = await phanHoiPhien.json();
+        if (!kqPhien || kqPhien.trangThai !== 'thanh_cong' || !kqPhien.phien) {
+            throw new Error((kqPhien && kqPhien.thongBao) || 'Máy chủ không xác nhận được đăng nhập.');
+        }
+        // Tự đăng nhập từ cổng chung (SSO): chỉ áp dụng cho Quản trị / người có trong Ma trận phân quyền (như trước)
+        if (maTokenTruyCap === '__HT_SSO_BRIDGE__' && !kqPhien.laQuanTri && !kqPhien.coDongRieng) {
+            fetch(CAU_HINH_FRONTEND.URL_API_MAY_CHU, { method: 'POST', body: JSON.stringify({ thaoTac: 'dangXuatPhien', phien: kqPhien.phien }) }).catch(() => {});
+            if (nutDangNhap && nutDangNhap.dataset && nutDangNhap.dataset.htmlGocDN) nutDangNhap.innerHTML = nutDangNhap.dataset.htmlGocDN;
+            return;
+        }
+        if (typeof window.luuPhienMayChu === 'function') {
+            window.luuPhienMayChu({
+                phien: kqPhien.phien, hetHan: kqPhien.hetHan, email: String(kqPhien.email || '').toLowerCase(),
+                laQuanTri: !!kqPhien.laQuanTri, coDongRieng: !!kqPhien.coDongRieng, quyenRieng: kqPhien.quyenRieng || null
+            });
+        }
+
         const tuKhoaDinhDanh = 'em' + 'ail'; 
-        const dinhDanhHeThong = duLieuXacThuc[tuKhoaDinhDanh]; 
+        const dinhDanhHeThong = kqPhien.email || duLieuXacThuc[tuKhoaDinhDanh]; 
         const tenHienThi = duLieuXacThuc.name; 
         const anhDaiDien = duLieuXacThuc.picture;
 
@@ -3400,6 +3504,7 @@ async function xuLyLayThongTin(maTokenTruyCap) {
     } catch (loi) { 
         console.error("Xác thực không thành công.", loi); 
         if (nutDangNhap) nutDangNhap.innerHTML = `<span class="text-sm font-bold text-red-200">Lỗi kết nối</span>`;
+        if (maTokenTruyCap !== '__HT_SSO_BRIDGE__') alert('Đăng nhập không thành công: ' + (loi && loi.message ? loi.message : loi));
     }
 }
 
@@ -4449,10 +4554,23 @@ async function thucThiChuyenTuanTiepTheo(event) {
     let canhBao = `⛔ XÁC NHẬN CHUYỂN TUẦN ${tuanMoi}:\n\n` +
                   `Hệ thống sẽ thực hiện:\n` +
                   `1. Lưu trữ an toàn toàn bộ dữ liệu Tuần ${tuanHeThong} vào lịch sử (DATA_TKB).\n` +
-                  `2. Chép toàn bộ TKB chuẩn từ TKB Cố Định sang Tuần ${tuanMoi} (TKB_HIEN_TAI).\n` +
+                  `2. Chép toàn bộ TKB chuẩn từ ${window.nhanTkbCoDinhTheoTuan(tuanMoi).replace('TKB cố định', 'TKB Cố Định')} sang Tuần ${tuanMoi} (TKB_HIEN_TAI).\n` +
                   `3. Tự động chuyển tiết AI về TC Toán / TC TV đối với các lớp đã học đủ 12 tiết AI/năm.\n` +
                   `4. Tịnh tiến tuần và thời gian (+7 ngày) từ Tuần ${tuanHeThong} lên Tuần ${tuanMoi}.\n\n` +
                   `Đồng chí có chắc chắn muốn thực hiện?`;
+
+    // Chọn TKB cố định cho tuần mới (gợi ý sẵn theo tuần chẵn/lẻ, người chuyển tuần có thể đổi)
+    let goiYTkbMoi = window.laTuanChanTKB(tuanMoi) ? '2' : '1';
+    let chonTkbMoi = prompt(
+        `CHỌN TKB CỐ ĐỊNH CHO TUẦN ${tuanMoi} (Tuần ${tuanMoi} là tuần ${window.laTuanChanTKB(tuanMoi) ? 'CHẴN' : 'LẺ'}):\n\n` +
+        `  1 = TKB TUẦN LẺ (sheet TKB_CoDinh)\n` +
+        `  2 = TKB TUẦN CHẴN (sheet TKB_CoDinh_Chan; nếu chưa lưu TKB tuần chẵn sẽ dùng TKB tuần lẻ)\n\n` +
+        `Nhập 1 hoặc 2 (đã gợi ý sẵn theo tuần chẵn/lẻ):`, goiYTkbMoi);
+    if (chonTkbMoi === null) return;
+    chonTkbMoi = String(chonTkbMoi).trim();
+    if (chonTkbMoi !== '1' && chonTkbMoi !== '2') { alert('Chỉ nhập 1 (TKB tuần lẻ) hoặc 2 (TKB tuần chẵn).'); return; }
+    let loaiTkbMoi = chonTkbMoi === '2' ? 'chan' : 'le';
+    canhBao = canhBao.replace(/2\. Chép toàn bộ TKB chuẩn từ [^\n]* sang/, `2. Chép toàn bộ TKB chuẩn từ TKB Cố Định ${loaiTkbMoi === 'chan' ? 'TUẦN CHẴN' : 'TUẦN LẺ'} sang`);
 
     if (!confirm(canhBao)) return;
 
@@ -4474,7 +4592,8 @@ async function thucThiChuyenTuanTiepTheo(event) {
             thaoTac: 'chuyenTuanTiepTheoDongBo', 
             tuanCu: tuanHeThong,
             tuanMoi: tuanMoi,
-            ngayDauTuanUI: ngayDauTuanUI
+            ngayDauTuanUI: ngayDauTuanUI,
+            loaiCoDinh: loaiTkbMoi
         };
         
         const phanHoi = await fetchVoiCoCheThuLai(CAU_HINH_FRONTEND.URL_API_MAY_CHU, {
@@ -4530,7 +4649,10 @@ async function thucThiChuyenTuanTiepTheo(event) {
                 thongBaoChuyenAI = `\n\n🔄 ĐÃ TỰ ĐỘNG HOÀN TRẢ TIẾT AI VỀ TĂNG CƯỜNG (Do lớp đã học đủ 12/12 tiết AI/năm):\n- ` + ketQua.dsLopDaChuyenAI.join('\n- ');
             }
 
-            alert(`✅ Đã chuyển sang Tuần ${tuanDangXem} (từ ngày ${ketQua.ngayThu2Moi || ngayDauTuanUI}) thành công!${thongBaoChuyenAI}`);
+            let thongBaoChanLe = ketQua.sheetCoDinh === 'TKB_CoDinh_Chan'
+                ? '\n\n📅 Đã áp dụng TKB cố định TUẦN CHẴN.'
+                : (loaiTkbMoi === 'chan' ? '\n\n⚠️ Chưa có TKB cố định tuần chẵn nên đã dùng TKB cố định TUẦN LẺ.' : '\n\n📅 Đã áp dụng TKB cố định TUẦN LẺ.');
+            alert(`✅ Đã chuyển sang Tuần ${tuanDangXem} (từ ngày ${ketQua.ngayThu2Moi || ngayDauTuanUI}) thành công!${thongBaoChanLe}${thongBaoChuyenAI}`);
         } else {
             throw new Error(ketQua.thongBao);
         }
@@ -4831,301 +4953,7 @@ window.thaoTacKhoaMoTKB = async function() {
     }
 };
 
-// =========================================================================
-// PHÂN HỆ MA TRẬN PHÂN QUYỀN HỆ THỐNG (ĐỒNG BỘ NÚT KHÓA SỔ ĐẦU BÀI & CÔNG KHAI)
-// =========================================================================
-window.duLieuBangPhanQuyen = window.duLieuBangPhanQuyen || [];
-
-window.DANH_SACH_MENU_HE_THONG = [
-    { id: 'menuCaiDat', ten: '1. Cài đặt' },
-    { id: 'menuDanhMucGV', ten: '2. DM Giáo viên' },
-    { id: 'menuDanhMucLop', ten: '3. DM Lớp' },
-    { id: 'menuKhungChuongTrinh', ten: '4. Khung CT' },
-    { id: 'menuPhanCong', ten: '5. Phân công' },
-    { id: 'menuDanhMucSGK', ten: '6. DM SGK' },
-    { id: 'menuPhanPhoiChuongTrinh', ten: '7. PP Chương trình' },
-    { id: 'menuPhanQuyen', ten: '8. Phân quyền' }
-];
-
-window.DANH_SACH_NUT_CHUC_NANG = [
-    { id: 'btnNhapExcelTKB', ten: 'Nhập Excel' },
-    { id: 'btnKhoiPhuc', ten: 'Tuần mới' },
-    { id: 'btnLuuTuan', ten: 'Lưu TKB Tuần' },
-    { id: 'btnLuuCoDinh', ten: 'TKB Cố Định' },
-    { id: 'btnXepTuDong', ten: 'Xếp Tự Động' },
-    { id: 'btnKiemTra', ten: 'Định Mức tiết' },
-    { id: 'btnChuyenTuan', ten: 'Mũi tên Chuyển tuần' },
-    { id: 'btnLuuSua', ten: 'Lưu Sửa' },
-    { id: 'btnKhoaTKB', ten: 'Khóa TKB Tuần' },
-    { id: 'btnKhoaSoDauBai', ten: 'Khóa Sổ đầu bài Tuần' }
-];
-
-window.moTabPhanQuyenChuyenDung = function() {
-    if (typeof window.khoiTaoDOMPhanQuyen === 'function') {
-        window.khoiTaoDOMPhanQuyen();
-    }
-    if (typeof window.kichHoatTab === 'function') {
-        window.kichHoatTab('menuPhanQuyen', 'khungPhanQuyen', false);
-    }
-    if (typeof window.taiDuLieuPhanQuyenTuMayChu === 'function') {
-        window.taiDuLieuPhanQuyenTuMayChu();
-    }
-};
-
-window.taoNhomCheckbox = function(danhSachGoc, danhSachDaChon, kieuPhanLoai) {
-    let html = `<div class="flex flex-wrap gap-2 justify-start max-h-48 min-h-[120px] overflow-y-auto p-1 custom-scrollbar">`;
-    danhSachGoc.forEach(item => {
-        let idItem = typeof item === 'object' ? item.id : item;
-        let tenItem = typeof item === 'object' ? item.ten : item;
-        let daChon = (danhSachDaChon || []).includes(idItem) ? 'checked' : '';
-        
-        let borderClass = 'bg-slate-50 border-gray-300 text-slate-700';
-        if (idItem === 'btnKhoaSoDauBai') {
-            borderClass = daChon 
-                ? 'bg-rose-100 border-rose-400 text-rose-900 font-extrabold shadow-sm' 
-                : 'bg-rose-50/70 border-rose-300 text-rose-800 font-semibold';
-        } else if (idItem === 'btnKhoaTKB') {
-            borderClass = daChon 
-                ? 'bg-amber-100 border-amber-400 text-amber-900 font-extrabold shadow-sm' 
-                : 'bg-amber-50/70 border-amber-300 text-amber-800 font-semibold';
-        }
-
-        html += `<label class="flex items-center gap-1 border px-2 py-1 rounded text-xs cursor-pointer hover:bg-slate-100 transition-colors ${borderClass}">
-            <input type="checkbox" value="${idItem}" data-loai="${kieuPhanLoai}" ${daChon} class="cursor-pointer">
-            <span class="whitespace-nowrap">${tenItem}</span>
-        </label>`;
-    });
-    html += `</div>`;
-    return html;
-};
-
-window.hienThiBangPhanQuyen = function() {
-    const vungDuLieu = document.getElementById('vungDuLieuPhanQuyen');
-    if (!vungDuLieu) return;
-    let html = '';
-    let dsLop = (typeof thongSoHocVu !== 'undefined' && thongSoHocVu.DANH_SACH_LOP) ? thongSoHocVu.DANH_SACH_LOP : [];
-    let duLieuBang = window.duLieuBangPhanQuyen || [];
-
-    if (duLieuBang.length === 0) {
-        html = '<tr><td colspan="5" class="text-center py-10 font-bold text-slate-500">Chưa có dữ liệu cấp quyền nào. Bấm "Cấp quyền mới" để tạo.</td></tr>';
-    } else {
-        duLieuBang.forEach((dong, index) => {
-            let taiKhoan = dong[0] ? String(dong[0]).trim() : '';
-            let lopChon = dong[1] ? String(dong[1]).split(',').map(s => s.trim()).filter(String) : [];
-            let nutChon = dong[2] ? String(dong[2]).split(',').map(s => s.trim()).filter(String) : [];
-            let menuChon = dong[3] ? String(dong[3]).split(',').map(s => s.trim()).filter(String) : [];
-
-            let laDongCongKhai = (taiKhoan.toLowerCase() === '*' || taiKhoan.toLowerCase().includes('công khai') || taiKhoan.toLowerCase().includes('congkhai'));
-            let bgDong = laDongCongKhai ? 'bg-amber-50/70 border-b-2 border-amber-300' : 'bg-white hover:bg-slate-50';
-            let nhanDong = laDongCongKhai ? '<span class="w-full block text-[11px] font-extrabold text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded text-center border border-amber-300 whitespace-normal leading-tight shadow-sm">🌐 CÔNG KHAI TOÀN TRƯỜNG</span>' : '';
-
-            html += `<tr class="dong-phan-quyen ${bgDong} transition-colors" data-index="${index}">
-                <td class="p-2 align-top whitespace-normal" style="white-space: normal !important; width: 224px; min-width: 224px; max-width: 224px;">
-                    <div class="flex flex-col gap-1.5 w-full">
-                        <input type="text" value="${taiKhoan}" placeholder="Nhập định danh truy cập hoặc * (Công khai)..." class="input-tai-khoan w-full border border-blue-400 rounded px-2 py-1.5 text-sm font-bold ${laDongCongKhai ? 'text-amber-900 bg-amber-100/50' : 'text-blue-900'} outline-none focus:ring-2 focus:ring-blue-500">
-                        ${nhanDong}
-                    </div>
-                </td>
-                <td class="p-2 align-top border-l border-gray-300 bg-gray-50/50">${window.taoNhomCheckbox(dsLop, lopChon, 'lop')}</td>
-                <td class="p-2 align-top border-l border-gray-300">${window.taoNhomCheckbox(window.DANH_SACH_MENU_HE_THONG, menuChon, 'menu')}</td>
-                <td class="p-2 align-top border-l border-gray-300 bg-gray-50/50">${window.taoNhomCheckbox(window.DANH_SACH_NUT_CHUC_NANG, nutChon, 'nut')}</td>
-                <td class="p-2 text-center align-middle border-l border-gray-300">
-                    <button onclick="if(typeof window.xoaDongPhanQuyen==='function') window.xoaDongPhanQuyen(this);" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 p-2 rounded-full transition-colors" title="Xóa quyền">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                </td>
-            </tr>`;
-        });
-    }
-    vungDuLieu.innerHTML = html;
-};
-
-window.themDongPhanQuyenMoi = function() {
-    if (!window.duLieuBangPhanQuyen) window.duLieuBangPhanQuyen = [];
-    window.duLieuBangPhanQuyen.push(['', '', '', '']);
-    window.hienThiBangPhanQuyen();
-    setTimeout(() => {
-        let khung = document.querySelector('#khungPhanQuyen .overflow-auto');
-        if (khung) khung.scrollTop = khung.scrollHeight;
-    }, 50);
-};
-
-window.xoaDongPhanQuyen = function(btn) {
-    if (!confirm("Đồng chí chắc chắn muốn thu hồi phân quyền của định danh này?")) return;
-    let tr = btn.closest('tr');
-    let index = parseInt(tr.getAttribute('data-index'), 10);
-    if (!isNaN(index) && window.duLieuBangPhanQuyen) {
-        window.duLieuBangPhanQuyen.splice(index, 1);
-        window.hienThiBangPhanQuyen();
-    }
-};
-
-window.taiDuLieuPhanQuyenTuMayChu = async function() {
-    const vungDuLieu = document.getElementById('vungDuLieuPhanQuyen');
-    if (!vungDuLieu) return;
-    vungDuLieu.innerHTML = '<tr><td colspan="5" class="text-center py-10 font-bold text-blue-600">Đang nạp ma trận phân quyền...</td></tr>';
-    
-    try {
-        const phanHoi = await fetchVoiCoCheThuLai(`${CAU_HINH_FRONTEND.URL_API_MAY_CHU}?thaoTac=layPhanQuyenHethong`);
-        let ketQua = await phanHoi.json();
-        
-        if (ketQua && ketQua.trangThai === 'loi_he_thong') {
-            throw new Error(ketQua.thongBao);
-        }
-        
-        if (Array.isArray(ketQua)) {
-            window.duLieuBangPhanQuyen = ketQua;
-        } else if (ketQua && ketQua.trangThai === 'thanh_cong') {
-            throw new Error("Mã máy chủ chưa được đồng bộ. Đồng chí vui lòng chọn Manage Deployments -> New version trên Google Apps Script.");
-        } else {
-            window.duLieuBangPhanQuyen = [];
-        }
-        
-        window.hienThiBangPhanQuyen();
-    } catch (loi) {
-        vungDuLieu.innerHTML = `<tr><td colspan="5" class="text-center text-red-500 font-bold py-10">Lỗi kết nối: ${loi.message}</td></tr>`;
-    }
-};
-
-window.luuDuLieuPhanQuyenSangMayChu = async function() {
-    let mangGhi = [];
-    let cacDong = document.querySelectorAll('.dong-phan-quyen');
-    
-    cacDong.forEach(tr => {
-        let taiKhoan = tr.querySelector('.input-tai-khoan').value.trim();
-        if (taiKhoan !== '') {
-            let chkLop = Array.from(tr.querySelectorAll('input[type="checkbox"][data-loai="lop"]:checked')).map(cb => cb.value);
-            let chkMenu = Array.from(tr.querySelectorAll('input[type="checkbox"][data-loai="menu"]:checked')).map(cb => cb.value);
-            let chkNut = Array.from(tr.querySelectorAll('input[type="checkbox"][data-loai="nut"]:checked')).map(cb => cb.value);
-            
-            mangGhi.push([taiKhoan, chkLop.join(', '), chkNut.join(', '), chkMenu.join(', ')]);
-        }
-    });
-
-    let btnLuu = document.querySelector('button[onclick*="luuDuLieuPhanQuyenSangMayChu"]');
-    let textGoc = btnLuu ? btnLuu.innerHTML : '';
-    if (btnLuu) { btnLuu.innerHTML = "Đang xử lý..."; btnLuu.disabled = true; }
-
-    try {
-        const phanHoi = await fetchVoiCoCheThuLai(CAU_HINH_FRONTEND.URL_API_MAY_CHU, {
-            method: 'POST',
-            body: JSON.stringify({ thaoTac: 'luuPhanQuyenHethong', duLieu: mangGhi })
-        });
-        const kq = await phanHoi.json();
-        if (kq.trangThai === 'Thành công') {
-            alert(kq.thongBao + " Cập nhật an toàn hoàn tất.");
-            window.duLieuBangPhanQuyen = mangGhi; 
-            window.hienThiBangPhanQuyen();
-        } else {
-            alert("Lưu thất bại: " + kq.thongBao);
-        }
-    } catch (loi) {
-        alert("Có sự cố kết nối máy chủ: " + loi.message);
-    } finally {
-        if (btnLuu) { btnLuu.innerHTML = textGoc; btnLuu.disabled = false; }
-    }
-};
-
-window.khoiTaoDOMPhanQuyen = function() {
-    const nav = document.querySelector('nav');
-    const vungChinh = document.getElementById('vungHienThiChinh');
-
-    if (nav && !document.getElementById('menuPhanQuyen')) {
-        const menuHtml = `
-            <a id="menuPhanQuyen" onclick="moTabPhanQuyenChuyenDung()" style="display: none;" class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-transparent hover:bg-white/10 transition-all duration-150 cursor-pointer group">
-                <svg class="w-5 h-5 flex-none opacity-70 group-hover:opacity-100 transition-opacity text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M8 11l3 3 5-5"></path></svg>
-                <span class="font-bold text-white/80 group-hover:text-white transition-colors text-[14px] whitespace-nowrap">8. Phân quyền Hệ thống</span>
-            </a>`;
-        nav.insertAdjacentHTML('beforeend', menuHtml);
-    }
-
-    if (vungChinh && !document.getElementById('khungPhanQuyen')) {
-        const khungHtml = `
-            <div id="khungPhanQuyen" class="hidden p-4 w-full h-full flex-col font-sans">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 flex-none">
-                    <div>
-                        <h2 class="text-xl font-extrabold text-blue-900 uppercase">MA TRẬN PHÂN QUYỀN HỆ THỐNG</h2>
-                        <p class="text-xs text-slate-500 font-semibold mt-0.5">Quản lý quyền Menu, Nút chức năng TKB, Khóa Sổ đầu bài và chế độ Công khai (Toàn trường)</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button onclick="if(typeof window.taiDuLieuPhanQuyenTuMayChu==='function') window.taiDuLieuPhanQuyenTuMayChu();" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 text-xs shadow transition duration-200 rounded flex items-center gap-1.5">
-                            Tải lại
-                        </button>
-                        <button onclick="if(typeof window.themDongPhanQuyenMoi==='function') window.themDongPhanQuyenMoi();" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 text-xs shadow transition duration-200 rounded flex items-center gap-1.5">
-                            + Cấp quyền mới
-                        </button>
-                        <button onclick="if(typeof window.luuDuLieuPhanQuyenSangMayChu==='function') window.luuDuLieuPhanQuyenSangMayChu();" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-1.5 text-xs shadow transition duration-200 rounded flex items-center gap-1.5">
-                            Lưu Hệ Thống
-                        </button>
-                    </div>
-                </div>
-                <div class="overflow-auto border border-gray-400 shadow-sm bg-white relative flex-1">
-                    <table class="bang-excel w-full min-w-[1000px]">
-                        <thead class="sticky top-0 z-20 bg-slate-200 text-slate-900 shadow-sm text-center">
-                            <tr>
-                                <th class="py-2 w-56">Tài khoản (Định danh)</th>
-                                <th class="py-2">Quyền xếp thời khoá biểu Lớp học</th>
-                                <th class="py-2">Phân quyền Menu</th>
-                                <th class="py-2">Phân quyền Nút chức năng</th>
-                                <th class="py-2 w-16 text-red-600">Xóa</th>
-                            </tr>
-                        </thead>
-                        <tbody id="vungDuLieuPhanQuyen">
-                            <tr><td colspan="5" class="text-center py-10 text-slate-500 font-bold">Vui lòng chờ, đang tải dữ liệu...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>`;
-        vungChinh.insertAdjacentHTML('beforeend', khungHtml);
-    }
-
-    if (typeof window.capNhatHienThiPhanQuyen === 'function') {
-        window.capNhatHienThiPhanQuyen();
-    }
-};
-
-window.capNhatHienThiPhanQuyen = function() {
-    let coQuyenQuanTri = (typeof quyenSuaChua !== 'undefined' && quyenSuaChua);
-    let quyenCongKhai = (typeof window.layQuyenCongKhaiHienTai === 'function') 
-        ? window.layQuyenCongKhaiHienTai() 
-        : { menu: [], nut: [], lop: [] };
-    let menuCongKhai = quyenCongKhai.menu || [];
-    let nutCongKhai = quyenCongKhai.nut || [];
-
-    // 1. Menu 8: Phân quyền Hệ thống
-    let menuPQ = document.getElementById('menuPhanQuyen');
-    let duocXemMenu = false;
-    if (menuPQ) {
-        duocXemMenu = coQuyenQuanTri || 
-                      (typeof quyenChiTiet !== 'undefined' && quyenChiTiet.menu && quyenChiTiet.menu.includes('menuPhanQuyen')) ||
-                      menuCongKhai.includes('menuPhanQuyen');
-        menuPQ.style.display = duocXemMenu ? 'flex' : 'none';
-    }
-
-    // 2. Menu 7: Phân phối Chương trình
-    let menuPPCT = document.getElementById('menuPhanPhoiChuongTrinh');
-    let duocXemPPCT = false;
-    if (menuPPCT) {
-        duocXemPPCT = coQuyenQuanTri || 
-                      (typeof quyenChiTiet !== 'undefined' && quyenChiTiet.menu && quyenChiTiet.menu.includes('menuPhanPhoiChuongTrinh')) ||
-                      menuCongKhai.includes('menuPhanPhoiChuongTrinh');
-        menuPPCT.style.display = duocXemPPCT ? 'flex' : 'none';
-    }
-
-    let nhanHT = document.getElementById('nhanHeThong');
-    if (nhanHT && (duocXemMenu || duocXemPPCT)) {
-        nhanHT.style.display = 'flex';
-    }
-
-    // 3. Nút Khóa Sổ Đầu Bài Tuần (btnKhoaSoDauBai)
-    let btnKhoaSo = document.getElementById('btnKhoaSoDauBai');
-    if (btnKhoaSo) {
-        let duocBamKhoaSo = coQuyenQuanTri || 
-                            (typeof quyenChiTiet !== 'undefined' && quyenChiTiet.nut && quyenChiTiet.nut.includes('btnKhoaSoDauBai')) ||
-                            nutCongKhai.includes('btnKhoaSoDauBai');
-        btnKhoaSo.style.display = duocBamKhoaSo ? 'inline-flex' : 'none';
-    }
-};
+// [ĐÃ GỘP]: Phân hệ Ma trận phân quyền chỉ còn 1 bản duy nhất trong PhanQuyenAdmin.js (bỏ bản trùng lặp từng có ở đây).
 
 // =========================================================================
 // TỰ ĐỘNG BẮT CHẶN VÀ KHÓA NÚT THAO TÁC CHO MỌI HÀNH ĐỘNG TRONG DROPDOWN MENU
