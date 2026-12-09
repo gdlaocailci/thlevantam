@@ -84,7 +84,7 @@ async function hks_layDuLieuPhanMot_fn() {
         hks_hienThiManHinhTai_fn(false);
     } else {
         // [BẢN NÂNG CẤP]: Nếu đã có cache, dùng spinner cục bộ ở thân bảng
-        document.querySelector('#bang1 tbody').innerHTML = '<tr><td colspan="20" class="text-center py-3 text-primary"><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang kết xuất dữ liệu nội bộ...</td></tr>';
+        document.querySelector('#bang1 tbody').innerHTML = '<tr><td colspan="20" class="text-center py-3 text-primary"><span class="dong-ho-quay dhq-nho" role="status" aria-hidden="true"></span> Đang kết xuất dữ liệu nội bộ...</td></tr>';
     }
 
     let n = document.getElementById('t1_nam').value || "";

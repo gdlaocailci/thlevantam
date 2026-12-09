@@ -212,8 +212,7 @@
   }
   .file-badge:hover { background: #bae6fd; color: #0c4a6e; }
 
-  .loading-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 1s ease-in-out infinite; margin-right: 5px; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-spinner { margin-right: 5px; }
 </style>
 
 <div class="skt-search-layout">
@@ -510,7 +509,7 @@ function khoitti() {
     btnTim.style.width = 'auto';
     btnTim.style.padding = '0 15px';
     
-    btnTim.innerHTML = `<span class="loading-spinner"></span> Đang tải...`;
+    btnTim.innerHTML = `<span class="loading-spinner dong-ho-quay dhq-nho"></span> Đang tải...`;
     document.getElementById('dashboard_stats').style.display = 'none';
     document.getElementById('print_link_container').innerHTML = ""; 
     
@@ -812,7 +811,7 @@ function tinhtth(dl) {
     nut_pdf.disabled = true;
     nut_pdf.style.width = 'auto';
     nut_pdf.style.padding = '0 15px';
-    nut_pdf.innerHTML = `<span class="loading-spinner"></span> Đang xử lý...`;
+    nut_pdf.innerHTML = `<span class="loading-spinner dong-ho-quay dhq-nho"></span> Đang xử lý...`;
     vung_link.innerHTML = "";
 
     const dki = {

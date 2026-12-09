@@ -131,8 +131,32 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}}</style>
         .hop-xac-thuc { text-align: center; padding: 35px; background: white; border-radius: 12px; border: 1px solid #ddd; width: 100%; max-width: 450px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
 
         #o-luu-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; }
-        .vong-xoay { width: 50px; height: 50px; border: 5px solid #f3f3f3; border-top: 5px solid var(--mau-c); border-radius: 50%; animation: xoay 1s linear infinite; margin-bottom: 15px; }
-        @keyframes xoay { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        /* Đồng hồ quay chờ tải (CSS thuần, dùng chung). Màu theo currentColor (đặt bằng color/text-*).
+           Cỡ: dhq-nho 16px (nút bấm), dhq-vua 20px, dhq-lon 40px (vùng bảng), dhq-rat-lon 56px (màn hình chờ). */
+        .dong-ho-quay {
+            display: inline-block; vertical-align: -0.2em; position: relative; box-sizing: border-box; flex: none;
+            width: 16px; height: 16px;
+            border: 2px solid currentColor; border-radius: 9999px;
+            background: radial-gradient(circle closest-side, currentColor 0 17%, transparent 21%);
+            background: radial-gradient(circle closest-side, currentColor 0 17%, transparent 21%), color-mix(in srgb, currentColor 12%, transparent);
+        }
+        .dong-ho-quay::before, .dong-ho-quay::after {
+            content: ""; position: absolute; left: 50%; bottom: 50%;
+            width: 2px; margin-left: -1px;
+            background: currentColor; border-radius: 9999px;
+            transform-origin: 50% 100%;
+            animation: dhqXoay linear infinite;
+        }
+        .dong-ho-quay::before { height: 30%; animation-duration: 12s; } /* kim giờ */
+        .dong-ho-quay::after  { height: 42%; animation-duration: 1s; }  /* kim phút */
+        @keyframes dhqXoay { to { transform: rotate(360deg); } }
+        .dhq-nho     { width: 16px; height: 16px; border-width: 2px; }
+        .dhq-vua     { width: 20px; height: 20px; border-width: 2px; }
+        .dhq-lon     { width: 40px; height: 40px; border-width: 3px; }
+        .dhq-rat-lon { width: 56px; height: 56px; border-width: 4px; }
+        .dhq-lon::before, .dhq-lon::after { width: 3px; margin-left: -1.5px; }
+        .dhq-rat-lon::before, .dhq-rat-lon::after { width: 4px; margin-left: -2px; }
+        .vong-xoay { color: var(--mau-c); margin-bottom: 15px; }
         
         @keyframes hienDan {
             from { opacity: 0; transform: translateY(-10px); }
@@ -451,7 +475,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}}</style>
     </div>
 </div>
 
-<div id="o-luu-overlay"><div class="vong-xoay"></div><div style="color: var(--mau-c); font-weight: bold; font-size: 16px;">Đang lưu kết quả lên hệ thống...</div></div>
+<div id="o-luu-overlay"><div class="vong-xoay dong-ho-quay dhq-rat-lon"></div><div style="color: var(--mau-c); font-weight: bold; font-size: 16px;">Đang lưu kết quả lên hệ thống...</div></div>
 
 <div id="o-thong-bao">
     <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" fill="#198754" viewBox="0 0 16 16" style="margin-bottom: 15px;">
