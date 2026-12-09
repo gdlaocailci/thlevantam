@@ -175,26 +175,6 @@
             cursor: not-allowed;
         }
         
-        .spinner-delete {
-            display: inline-block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid #dc3545;
-            border-top-color: transparent;
-            border-radius: 50%;
-            animation: spin 0.6s linear infinite;
-        }
-        
-        .spinner-delete-sm {
-            width: 14px;
-            height: 14px;
-            border-width: 2px;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
         .row-deleting {
             opacity: 0.5;
             background-color: #f8f9fa;
@@ -222,16 +202,6 @@
             margin-top: 12px;
             padding-top: 8px;
             border-top: 1px dashed #dee2e6;
-        }
-        
-        .spinner-sm {
-            width: 1rem;
-            height: 1rem;
-            border: 2px solid #007bff;
-            border-top-color: transparent;
-            border-radius: 50%;
-            display: inline-block;
-            animation: spin 0.6s linear infinite;
         }
         
         .bang-wrapper {
@@ -553,7 +523,7 @@
                     <tr>
                         <td colspan="8" class="text-center">
                             Đang tải dữ liệu...
-                            <div class="spinner-sm ms-2"></div>
+                            <div class="dong-ho-quay dhq-nho text-primary ms-2"></div>
                         </td>
                     </tr>
                 </tbody>
@@ -919,7 +889,7 @@
             isDeleting = true;
             var originalContent = btnXoa.innerHTML;
             btnXoa.disabled = true;
-            btnXoa.innerHTML = '<div class="spinner-delete spinner-delete-sm"></div>';
+            btnXoa.innerHTML = '<div class="dong-ho-quay dhq-nho text-danger"></div>';
             
             if (rowElement) rowElement.classList.add('row-deleting');
             var inputsInRow = rowElement ? rowElement.querySelectorAll('input, select, button:not(.btn-xoa)') : [];

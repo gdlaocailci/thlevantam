@@ -354,10 +354,34 @@ function xulyPhienDn(phanho) {
     #manhChao { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f0fdf4; }
     #lopPhuTai { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(5px); z-index: 10000; display: none; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.3s ease; }
     
-    .vongXoay { width: 60px; height: 60px; border: 5px solid rgba(0, 0, 0, 0.1); border-left-color: #0d6efd; border-top-color: #dc3545; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    /* Đồng hồ quay chờ tải (CSS thuần, dùng chung). Màu theo currentColor (đặt bằng color/text-*).
+       Cỡ: dhq-nho 16px (nút bấm), dhq-vua 20px, dhq-lon 40px (vùng bảng), dhq-rat-lon 56px (màn hình chờ). */
+    .dong-ho-quay {
+        display: inline-block; vertical-align: -0.2em; position: relative; box-sizing: border-box; flex: none;
+        width: 16px; height: 16px;
+        border: 2px solid currentColor; border-radius: 9999px;
+        background: radial-gradient(circle closest-side, currentColor 0 17%, transparent 21%);
+        background: radial-gradient(circle closest-side, currentColor 0 17%, transparent 21%), color-mix(in srgb, currentColor 12%, transparent);
+    }
+    .dong-ho-quay::before, .dong-ho-quay::after {
+        content: ""; position: absolute; left: 50%; bottom: 50%;
+        width: 2px; margin-left: -1px;
+        background: currentColor; border-radius: 9999px;
+        transform-origin: 50% 100%;
+        animation: dhqXoay linear infinite;
+    }
+    .dong-ho-quay::before { height: 30%; animation-duration: 12s; } /* kim giờ */
+    .dong-ho-quay::after  { height: 42%; animation-duration: 1s; }  /* kim phút */
+    @keyframes dhqXoay { to { transform: rotate(360deg); } }
+    .dhq-nho     { width: 16px; height: 16px; border-width: 2px; }
+    .dhq-vua     { width: 20px; height: 20px; border-width: 2px; }
+    .dhq-lon     { width: 40px; height: 40px; border-width: 3px; }
+    .dhq-rat-lon { width: 56px; height: 56px; border-width: 4px; }
+    .dhq-lon::before, .dhq-lon::after { width: 3px; margin-left: -1.5px; }
+    .dhq-rat-lon::before, .dhq-rat-lon::after { width: 4px; margin-left: -2px; }
+    .vongXoay { color: #0d6efd; margin-bottom: 20px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15)); }
     .chuTai { font-family: 'Segoe UI', Arial, sans-serif; font-size: 22px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; background: linear-gradient(45deg, #0d6efd, #6610f2, #dc3545, #0d6efd); background-size: 300% 300%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientMove 3s ease infinite; }
 
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     @keyframes gradientMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
     #hopLoi { margin-top: 20px; padding: 10px; background: #ffecec; border: 1px solid #f5c6cb; color: #721c24; border-radius: 5px; max-width: 90%; z-index: 10001; position: relative; }
@@ -586,7 +610,7 @@ th.cot-thang-hien-tai-th { background-color: #ffc107 !important; color: #000 !im
         <p class="text-muted small mb-4">Hệ thống nội bộ. Vui lòng xác thực phiên làm việc để tiếp tục.</p>
         
         <div id="khu_vuc_nut_dang_nhap" class="d-flex justify-content-center w-100 mt-2" style="min-height: 40px;">
-           <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+           <div class="dong-ho-quay dhq-vua text-primary" role="status"></div>
         </div>
 
         <div class="mt-3 px-2">
@@ -600,7 +624,7 @@ th.cot-thang-hien-tai-th { background-color: #ffc107 !important; color: #000 !im
   </div>
 
   <div id="lopPhuTai">
-    <div class="vongXoay"></div>
+    <div class="vongXoay dong-ho-quay dhq-rat-lon"></div>
     <div class="chuTai" id="chuTaiDl">Đang khởi tạo hệ thống...</div>
   </div>
 
@@ -2219,7 +2243,7 @@ function taiDlNhacBaoCao(batBuoc = false) {
         dangDongBoNgamNhacBaoCao = true;
         let btnLamMoi = document.getElementById('btnLamMoiNhacBaoCao');
         if (btnLamMoi) {
-            btnLamMoi.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang cập nhật...';
+            btnLamMoi.innerHTML = '<span class="dong-ho-quay dhq-nho me-1"></span> Đang cập nhật...';
         }
     }
 

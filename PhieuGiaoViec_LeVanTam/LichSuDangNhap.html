@@ -30,7 +30,7 @@
         const tbody = document.querySelector('#bangLichSu tbody');
         if (!tbody) return;
         
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted p-4"><div class="spinner-border spinner-border-sm text-primary" role="status"></div> Đang tải dữ liệu hệ thống...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted p-4"><div class="dong-ho-quay dhq-nho text-primary" role="status"></div> Đang tải dữ liệu hệ thống...</td></tr>';
         
         if (typeof window.khachApi === 'undefined' || !window.khachApi.layDlLichSu) {
             tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger p-4">Lỗi: Chưa mở cổng kết nối API Lịch sử.</td></tr>';
