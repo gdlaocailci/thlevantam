@@ -10,6 +10,6 @@
  */
 const KET_NOI = {
   GOOGLE_CLIENT_ID: "1097384743947-1jdc5rhhmbu0s9jp5vgt814g4f4id7lu.apps.googleusercontent.com",
-  WEB_APP_URL: "",  // Dán URL /exec của Apps Script riêng cho trường Lê Văn Tám vào giữa hai dấu ngoặc kép
+  WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzC2zYUVcBWAZfEpDJlgK5OjGlBi1pDlPkfI_PrDeMDdmKHwICQpMovQ45P8gbkn7rA/exec",  // Dán URL /exec của Apps Script riêng cho trường Lê Văn Tám vào giữa hai dấu ngoặc kép
   TU_DONG_DANG_NHAP: true
 };
