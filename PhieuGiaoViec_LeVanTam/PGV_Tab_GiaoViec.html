@@ -18,7 +18,15 @@
   #khuGvChinh .hopDau { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; border-bottom: 2px solid #0d6efd; padding-bottom: 5px; background-color: #f8f9fa; padding: 10px; border-radius: 4px; }
   #khuGvChinh .tDe { font-weight: bold; font-size: 20px; color: #dc3545; text-transform: uppercase; margin: 0; }
   #khuGvChinh .hopLoc { display: flex; gap: 10px; align-items: center; }
+  /* Đang tải khi mở tab: chỉ khóa thao tác trong phiếu, không che cả trang */
+  #khuGvChinh.gv-dang-tai .hopLoc, #khuGvChinh.gv-dang-tai .hopBang { pointer-events: none; opacity: .6; }
   #khuGvChinh .nhapTuyChinh { font-size: 16px; font-weight: bold; color: #0d6efd; border: 1px solid #ced4da; padding: 4px 10px; border-radius: 4px; height: 34px; }
+  /* Không để chữ bị lấp: nút/ô không co lại, nút không xuống dòng, ô chọn chừa chỗ cho mũi tên */
+  #khuGvChinh .hopDau { flex-wrap: wrap; gap: 6px 12px; }
+  #khuGvChinh .hopLoc { flex-wrap: wrap; justify-content: flex-end; }
+  #khuGvChinh .hopLoc > * { flex-shrink: 0; }
+  #khuGvChinh button.nhapTuyChinh { white-space: nowrap; align-items: center; justify-content: center; line-height: 1.2; }
+  #khuGvChinh select.nhapTuyChinh { padding-right: 2rem; line-height: 1.2; }
   
   /* Vùng bảng giãn nở theo chiều dọc (flex-grow: 1) */
   #khuGvChinh .hopBang { flex-grow: 1; display: flex; flex-direction: column; background: white; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); padding: 0; overflow: hidden; }
@@ -409,7 +417,7 @@
 </style>
 
 <div id="khuGvChinh">
-    <div id="gvLopPhuTai"><div class="dong-ho-quay dhq-lon text-primary" role="status"></div><div id="gvChuTai">Đang xử lý...</div></div>
+    <div id="gvLopPhuTai"><div class="spinner-border text-primary spinner-border-lg" role="status"></div><div id="gvChuTai">Đang xử lý...</div></div>
     <div class="hopDau">
       <div class="d-flex align-items-center">
         <div class="tDe">PHIẾU GIAO NHIỆM VỤ</div>
@@ -417,7 +425,7 @@
       <div class="hopLoc">
         <button id="gvNutChth" class="btn btn-danger btn-sm fw-bold nhapTuyChinh" style="display:none; color: white; border: none; padding: 4px 10px;" onclick="gvXlmChth(this)">Chuyển tháng mới</button>
         <input type="text" id="gvLocNam" class="form-control nhapTuyChinh" style="width: 140px; background-color: #ffffff;" disabled placeholder="Năm học">
-        <select id="gvLocThang" class="form-select nhapTuyChinh" style="width: 120px;">
+        <select id="gvLocThang" class="form-select nhapTuyChinh" style="min-width: 130px; width: auto;">
           <option value="Tháng 1">Tháng 1</option><option value="Tháng 2">Tháng 2</option><option value="Tháng 3">Tháng 3</option><option value="Tháng 4">Tháng 4</option><option value="Tháng 5">Tháng 5</option><option value="Tháng 6">Tháng 6</option><option value="Tháng 7">Tháng 7</option><option value="Tháng 8">Tháng 8</option><option value="Tháng 9">Tháng 9</option><option value="Tháng 10">Tháng 10</option><option value="Tháng 11">Tháng 11</option><option value="Tháng 12">Tháng 12</option>
         </select>
       </div>
@@ -476,6 +484,12 @@
             }
         }
 
+        // [TĂNG TỐC] Đưa yêu cầu đang xếp hàng (chưa chạy) của lệnh hdong lên đầu hàng đợi
+        window.khachApi.nangUuTien = function(hdong) {
+            const viTri = hangDoi.findIndex(t => t.hdong === hdong);
+            if (viTri > 0) hangDoi.unshift(hangDoi.splice(viTri, 1)[0]);
+        };
+
         window.khachApi.yeucauApi = function(hdong, tdtai, khiTcong, khiLoi) {
             if (typeof ddungApi === 'undefined' || !ddungApi) {
                 if (khiLoi) khiLoi(new Error("Liên kết API hệ thống chưa sẵn sàng. Vui lòng tải lại trang."));
@@ -488,10 +502,13 @@
                 return;
             }
 
-            const laUuTienCao = (hdong === "gvxulynviec" || hdong === "gvlaydlbdau" || hdong === "gvlaydscanb" || hdong === "luutam" || hdong === "nopbcao");
+            // [TĂNG TỐC] Yêu cầu do người dùng tự bấm (cờ __uuTien) cũng được lên đầu hàng đợi; cờ không gửi lên máy chủ
+            const uuTienNguoiDung = !!(tdtai && tdtai.__uuTien);
+            if (uuTienNguoiDung) { tdtai = Object.assign({}, tdtai); delete tdtai.__uuTien; }
+            const laUuTienCao = uuTienNguoiDung || (hdong === "gvxulynviec" || hdong === "gvlaydlbdau" || hdong === "gvlaydscanb" || hdong === "luutam" || hdong === "nopbcao");
 
             const thucThiFetch = () => new Promise((resolve) => {
-                const dlieu = { hdong: hdong, token: window.PGV_TOKEN || "", ...tdtai };
+                const dlieu = { hdong: hdong, token: window.PGV_TOKEN || "", tkdn: window.PGV_ID_TC || "", ...tdtai };
                 const urlFetch = ddungApi + (ddungApi.includes('?') ? '&' : '?') + 'hdong=' + encodeURIComponent(hdong);
 
                 const goiThu = (lanThu) => {
@@ -519,7 +536,9 @@
                             hopLoi.style.display = 'none';
                         }
 
-                        if (kq.ttai === 'loi') {
+                        if (kq.ttai === 'loi' && kq.ma_loi === 'HET_PHIEN' && typeof window.pgvXuLyHetPhien === 'function') {
+                            window.pgvXuLyHetPhien(function() { window.khachApi.yeucauApi(hdong, tdtai, khiTcong, khiLoi); }, khiLoi);
+                        } else if (kq.ttai === 'loi') {
                             if (khiLoi) khiLoi(new Error(kq.tbao));
                         } else {
                             const dcuoi = (kq.dliu !== undefined) ? kq.dliu : kq;
@@ -545,6 +564,7 @@
                 goiThu(1);
             });
 
+            thucThiFetch.hdong = hdong;
             if (laUuTienCao) {
                 hangDoi.unshift(thucThiFetch);
             } else {
@@ -565,7 +585,15 @@
             mh.style.display = 'flex'; 
         } else { 
             mh.style.display = 'none'; 
+            gvDangTaiTrongTab(false);
         } 
+    }
+
+    // Tải dữ liệu khi mở tab: KHÔNG che cả trang; chỉ khóa thao tác trong phiếu giao việc và báo nhỏ trong tab
+    function gvDangTaiTrongTab(bat, tbt) {
+        const khu = document.getElementById('khuGvChinh');
+        if (khu) khu.classList.toggle('gv-dang-tai', !!bat);
+        if (typeof window.pgvBaoTaiTab === 'function') window.pgvBaoTaiTab('khuGiaoViecChinh', !!bat, tbt);
     }
     
     // Hàm hiển thị Modal UI thay vì toast
@@ -637,7 +665,7 @@
     }
 
 function gvTaiCanb() { 
-        gvDatTai(true, "Đang tải danh sách nhân sự..."); 
+        gvDangTaiTrongTab(true, "Đang tải danh sách nhân sự..."); 
         if (typeof khachApi === 'undefined' || !khachApi.gvLaydsCanb) {
             gvTbaoNhanh('loi', "Lỗi: API không khả dụng. Vui lòng kiểm tra kết nối.");
             gvDatTai(false);
@@ -934,7 +962,7 @@ function gvTaiCanb() {
     }
 
     function gvLaydlGoc() { 
-        gvDatTai(true, "✨ Đang cập nhật nhiệm vụ mới ✨"); 
+        gvDangTaiTrongTab(true, "Đang cập nhật nhiệm vụ..."); 
         if (typeof khachApi === 'undefined' || !khachApi.gvLaydlBdau) {
             gvTbaoNhanh('loi', "Lỗi: API không khả dụng. Vui lòng kiểm tra kết nối.");
             gvDatTai(false);
