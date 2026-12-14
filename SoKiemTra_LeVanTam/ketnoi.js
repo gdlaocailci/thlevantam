@@ -19,6 +19,8 @@ const MA_TRAN_UI_CLIENT = {
   "TRUONG_1": {
     TEN_TRUONG: "TRƯỜNG TIỂU HỌC LÊ VĂN TÁM",
     TEN_TRUONG_UP: "TRƯỜNG TIỂU HỌC LÊ VĂN TÁM",
+    // Thể thức văn bản in (Nghị định 30/2020/NĐ-CP): điền khi có, để trống thì bản in chừa chỗ điền
+    TEN_CO_QUAN_CHU_QUAN: "", DIA_DANH: "", KY_HIEU_KH: "",
     LOGO_URL: "https://i.postimg.cc/jjhbBSRt/logo-levan-tam-moi-removebg-preview.png"
   },
   "TRUONG_2": {
