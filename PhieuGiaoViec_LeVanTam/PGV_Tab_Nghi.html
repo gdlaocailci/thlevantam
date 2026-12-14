@@ -107,9 +107,72 @@
       font-size: 13.5px !important;
     }
   }
+  /* [CHẤM NGHỈ 2026-12] Khung chấm nghỉ theo buổi */
+  #khungChamNghi .form-label { font-size: 13px; font-weight: bold; margin-bottom: 2px; }
+  #bangChamNghi td, #bangChamNghi th { font-size: 13px; vertical-align: middle; }
+  #cnHopTim { position: relative; }
+  #cnDsGoiY { position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #ced4da; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.15); display: none; }
+  #cnDsGoiY .cn-muc { padding: 5px 10px; font-size: 13px; cursor: pointer; }
+  #cnDsGoiY .cn-muc:hover, #cnDsGoiY .cn-muc.dang-chon { background: #e7f1ff; }
 </style>
+
+<!-- [CHẤM NGHỈ 2026-12] Chỉ hiện với người có quyền Giao việc -->
+<div class="card shadow-sm p-0 border-0 mb-2" id="khungChamNghi" style="display: none;">
+  <div class="card-header bg-white pt-2 pb-2 d-flex align-items-center flex-wrap gap-2">
+    <div class="fw-bold text-primary text-uppercase" style="font-size: 15px;"><i class="bi bi-calendar-plus me-1"></i> CHẤM NGHỈ THÁNG NÀY</div>
+    <span id="cnThongTin" class="small text-muted ms-md-3"></span>
+  </div>
+  <div class="card-body pt-2">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label class="form-label" for="cnTimCanBo">Cán bộ</label>
+        <div id="cnHopTim">
+          <input type="text" id="cnTimCanBo" class="form-control form-control-sm" placeholder="Gõ tên hoặc mã để tìm..." autocomplete="off">
+          <div id="cnDsGoiY"></div>
+        </div>
+        <input type="hidden" id="cnCanBo" value="">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="cnNgay">Ngày nghỉ</label>
+        <input type="date" id="cnNgay" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="cnBuoi">Buổi</label>
+        <select id="cnBuoi" class="form-select form-select-sm">
+          <option value="Sáng">Sáng (1 buổi)</option>
+          <option value="Chiều">Chiều (1 buổi)</option>
+          <option value="Cả ngày">Cả ngày (2 buổi)</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label" for="cnLdo">Lý do</label>
+        <input type="text" id="cnLdo" class="form-control form-control-sm" placeholder="Nhập lý do nghỉ..." maxlength="200">
+      </div>
+      <div class="col-12 col-md-1 d-grid">
+        <button id="cnNutGhi" class="btn btn-sm btn-primary fw-bold" onclick="pgvChamNghiGhi()"><i class="bi bi-plus-circle me-1"></i>Ghi</button>
+      </div>
+    </div>
+    <div class="table-responsive mt-2">
+      <table class="table table-bordered table-sm mb-0" id="bangChamNghi">
+        <thead class="table-light">
+          <tr>
+            <th class="text-center" style="width: 50px;">STT</th>
+            <th class="text-center" style="width: 90px;">Ngày</th>
+            <th class="text-center" style="width: 90px;">Buổi</th>
+            <th class="text-center" style="width: 70px;">Số buổi</th>
+            <th>Lý do</th>
+            <th class="text-center" style="width: 110px;">Người ghi</th>
+            <th class="text-center" style="width: 70px;">Xóa</th>
+          </tr>
+        </thead>
+        <tbody><tr><td colspan="7" class="text-center text-muted py-3">Chọn cán bộ để xem và chấm nghỉ.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <div class="card shadow-sm p-0 border-0">
-  <div class="card-header bg-white border-bottom-0 pt-2 pb-2 pt-md-3 pb-md-3">
+  <div class="card-header bg-white border-bottom-0 pt-2 pb-2">
     <div class="pgv-header-top">
       <!-- 1. Tiêu đề -->
       <div class="fw-bold text-danger text-uppercase pgv-top-title"><i class="bi bi-calendar-x me-1"></i> TỔNG HỢP NGHỈ</div>
@@ -132,7 +195,7 @@
   </div>
 
   <div class="card-body p-0">
-    <div class="table-responsive" style="max-height: 80vh; overflow-x: auto !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch;">
+    <div class="table-responsive pgv-vua-man-hinh" style="max-height: 80vh; overflow-x: auto !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch;">
       <table class="table table-bordered table-hover mb-0" id="bangNghi" style="min-width: 1450px; width: 100%;">
         <thead>
           <tr>
@@ -152,8 +215,191 @@
             <th class="text-center align-middle" style="min-width: 100px; position: sticky; top: 0; z-index: 10; background-color: #0d6efd !important; color: white !important;">T6</th>
           </tr>
         </thead>
-        <tbody><tr><td colspan="14" class="text-center text-muted py-4"><div class="dong-ho-quay dhq-nho text-secondary" role="status"></div> Đang tải dữ liệu...</td></tr></tbody>
+        <tbody><tr><td colspan="14" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm text-secondary" role="status"></div> Đang tải dữ liệu...</td></tr></tbody>
       </table>
     </div>
   </div>
 </div>
+
+<script>
+  /* ==========================================================================
+     [CHẤM NGHỈ 2026-12] CHẤM NGHỈ THEO BUỔI (máy chủ: chamnghi, xoanghi, laydlnghicanhan)
+     Ghi thẳng vào hồ sơ cá nhân: C5 = số buổi nghỉ, D5 = mỗi lần nghỉ một dòng.
+     ========================================================================== */
+  (function () {
+    var esc = function (v) { return (typeof window.pgvEsc === 'function') ? window.pgvEsc(v) : String(v == null ? '' : v); };
+    var bao = function (loai, tb) { if (typeof hienThongb === 'function') hienThongb(loai, tb); else alert(tb); };
+    // Không dùng màn che "Đang tải" toàn trang: chỉ báo đang xử lý ngay trong khung chấm nghỉ
+    var dangTai = function (b) {
+      $('#cnNutGhi, #bangChamNghi button').prop('disabled', b);
+      $('#cnNutGhi').html(b ? '<span class="spinner-border spinner-border-sm"></span>' : '<i class="bi bi-plus-circle me-1"></i>Ghi');
+    };
+    var lanTai = 0;
+    var daTaiDsCanBo = false;
+    var dlHienTai = null;
+    var dsCanBo = [];
+    var viTriChon = -1;
+
+    // Bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu, hoa/thường
+    var boDau = function (v) {
+      return String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+    };
+    var nhanCanBo = function (cb) { return (cb.tenn || cb.ttrg) + ' (' + cb.ttrg + ')'; };
+
+    // [TĂNG TỐC] Dùng lại danh sách cán bộ index.html đã tải lúc đăng nhập (window.PGV_DS_CANBO)
+    function napDsCanBo(ds) {
+      dsCanBo = (Array.isArray(ds) ? ds : []).filter(function (cb) { return cb && cb.ttrg; });
+    }
+
+    function veGoiY() {
+      if (!dsCanBo.length && Array.isArray(window.PGV_DS_CANBO)) napDsCanBo(window.PGV_DS_CANBO);
+      var tu = boDau($('#cnTimCanBo').val());
+      var hop = $('#cnDsGoiY').empty();
+      var kq = dsCanBo.filter(function (cb) { return !tu || boDau(cb.tenn).indexOf(tu) >= 0 || boDau(cb.ttrg).indexOf(tu) >= 0; });
+      viTriChon = kq.length ? 0 : -1;
+      if (!kq.length) { hop.append('<div class="cn-muc text-muted fst-italic">Không tìm thấy cán bộ</div>').show(); return; }
+      kq.forEach(function (cb, i) {
+        $('<div class="cn-muc"></div>').toggleClass('dang-chon', i === 0).attr('data-ttrg', cb.ttrg).text(nhanCanBo(cb)).appendTo(hop);
+      });
+      hop.show();
+    }
+
+    function chonCanBo(ttrg) {
+      var cb = dsCanBo.filter(function (x) { return x.ttrg === ttrg; })[0];
+      if (!cb) return;
+      $('#cnCanBo').val(cb.ttrg);
+      $('#cnTimCanBo').val(nhanCanBo(cb));
+      $('#cnDsGoiY').hide();
+      window.pgvChamNghiTaiCaNhan();
+    }
+
+    $(document).off('.pgvCnTim')
+      .on('focus.pgvCnTim', '#cnTimCanBo', function () { this.select(); veGoiY(); })
+      .on('input.pgvCnTim', '#cnTimCanBo', function () { $('#cnCanBo').val(''); veGoiY(); })
+      .on('keydown.pgvCnTim', '#cnTimCanBo', function (e) {
+        var muc = $('#cnDsGoiY .cn-muc[data-ttrg]');
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          if (!muc.length) return;
+          e.preventDefault();
+          viTriChon = (viTriChon + (e.key === 'ArrowDown' ? 1 : -1) + muc.length) % muc.length;
+          muc.removeClass('dang-chon').eq(viTriChon).addClass('dang-chon')[0].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (viTriChon >= 0 && muc.length) chonCanBo(muc.eq(viTriChon).attr('data-ttrg'));
+        } else if (e.key === 'Escape') { $('#cnDsGoiY').hide(); }
+      })
+      .on('mousedown.pgvCnTim', '#cnDsGoiY .cn-muc[data-ttrg]', function (e) { e.preventDefault(); chonCanBo($(this).attr('data-ttrg')); })
+      .on('blur.pgvCnTim', '#cnTimCanBo', function () {
+        setTimeout(function () {
+          $('#cnDsGoiY').hide();
+          // Gõ dở mà chưa chọn: trả lại tên cán bộ đang chọn (nếu có)
+          var dangChon = dsCanBo.filter(function (x) { return x.ttrg === $('#cnCanBo').val(); })[0];
+          $('#cnTimCanBo').val(dangChon ? nhanCanBo(dangChon) : '');
+        }, 150);
+      });
+
+    function goi(hdong, tdtai, khiTcong) {
+      if (!window.khachApi) { bao('loi', 'Hệ thống chưa sẵn sàng, vui lòng tải lại trang.'); return; }
+      dangTai(true);
+      window.khachApi.yeucauApi(hdong, Object.assign({ __uuTien: true }, tdtai), function (kq) { dangTai(false); khiTcong(kq); },
+        function (loi) { dangTai(false); bao('loi', (loi && loi.message) ? loi.message : String(loi)); });
+    }
+
+    function sauKhiThayDoi(dl) {
+      if (!dl || !dl.ttrg) return;
+      // Cập nhật ngay tab Nhiệm vụ (2 ô nghỉ chỉ xem) và bộ nhớ hồ sơ, không cần tải lại trang
+      // Ô Lý do ở tab Nhiệm vụ không hiện mã người ghi (đảm bảo khách quan), giống máy chủ trả về
+      var ldoMoi = (dl.ds || []).map(function (r) { return r.laCham ? (r.ngay + ' ' + r.buoi + ': ' + r.ldo) : r.dong; }).join('\n');
+      var ganNghi = function (kq) { if (kq && kq.tde) { kq.tde.snnghi = dl.sobuoi; kq.tde.ldo = ldoMoi; } };
+      try { if (typeof cacheCanb !== 'undefined' && cacheCanb) ganNghi(cacheCanb[dl.ttrg]); } catch (e) {}
+      try {
+        if (typeof canbHientai !== 'undefined' && canbHientai && canbHientai.canb && canbHientai.canb.ttrg === dl.ttrg) {
+          ganNghi(canbHientai);
+          $('#nhapSngayNghi').val(dl.sobuoi);
+          $('#nhapLdoNghi').val(ldoMoi);
+        }
+      } catch (e) {}
+      // Làm mới ngầm bảng tổng hợp nghỉ cả năm (đã nộp báo cáo thì DATAGV vừa được cập nhật)
+      try { if (typeof dataiNghi !== 'undefined') dataiNghi = false; } catch (e) {}
+      if (typeof taiDlNghi === 'function') taiDlNghi(true);
+    }
+
+    function veDs(dl) {
+      dlHienTai = dl;
+      var tb = $('#bangChamNghi tbody').empty();
+      if (!dl) {
+        $('#cnThongTin').text('');
+        tb.append('<tr><td colspan="7" class="text-center text-muted py-3">Chọn cán bộ để xem và chấm nghỉ.</td></tr>');
+        return;
+      }
+      var laKhoa = String(dl.khoa || '').trim().toLowerCase().normalize('NFC') === 'khóa';
+      $('#cnThongTin').html(esc(dl.tenn) + ' · ' + esc(dl.tgian) + ' · ' + esc(dl.nhoc) +
+        ' · Tổng: <b class="text-danger">' + esc(dl.sobuoi) + ' buổi</b>' + (laKhoa ? ' · <span class="badge bg-secondary">Đã khóa</span>' : ''));
+      if (!dl.ds || dl.ds.length === 0) {
+        tb.append('<tr><td colspan="7" class="text-center text-muted py-3">Chưa có buổi nghỉ nào trong tháng.</td></tr>');
+        return;
+      }
+      dl.ds.forEach(function (r, i) {
+        // Máy chủ quyết định duocXoa: chỉ người ghi (hoặc Quản trị tối cao) mới thấy nút Xóa
+        var nutXoa = !r.laCham ? '<span class="small text-muted fst-italic">Ghi cũ</span>'
+          : (r.duocXoa ? '<button class="btn btn-sm btn-outline-danger py-0" onclick="pgvChamNghiXoa(' + r.chiSo + ')" title="Xóa lần nghỉ này"><i class="bi bi-trash"></i></button>'
+                       : '<i class="bi bi-lock text-muted" title="Chỉ người ghi mới được xóa"></i>');
+        tb.append('<tr><td class="text-center">' + (i + 1) + '</td><td class="text-center">' + esc(r.ngay || '-') + '</td><td class="text-center">' +
+          esc(r.buoi || '-') + '</td><td class="text-center">' + (r.laCham ? esc(r.sobuoi) : '-') + '</td><td>' + esc(r.ldo) + '</td><td class="text-center">' +
+          esc(r.nguoiGhi || '-') + '</td><td class="text-center">' + nutXoa + '</td></tr>');
+      });
+    }
+
+    window.pgvChamNghiKhoiTao = function () {
+      if (!window.PGV_SHOW_GIAOVIEC) { $('#khungChamNghi').hide(); return; }
+      $('#khungChamNghi').show();
+      if (daTaiDsCanBo || !window.khachApi) return;
+      if (Array.isArray(window.PGV_DS_CANBO) && window.PGV_DS_CANBO.length) { napDsCanBo(window.PGV_DS_CANBO); daTaiDsCanBo = true; return; }
+      daTaiDsCanBo = true;
+      window.khachApi.yeucauApi('gvlaydscanb', {}, function (ds) {
+        napDsCanBo(ds);
+      }, function (loi) { daTaiDsCanBo = false; console.warn('Chấm nghỉ - tải danh sách cán bộ:', loi); });
+    };
+
+    window.pgvChamNghiTaiCaNhan = function () {
+      var ttrg = $('#cnCanBo').val();
+      if (!ttrg) { veDs(null); return; }
+      // Chỉ lấy dữ liệu nghỉ của 1 người, hiện "đang tải" ngay trong bảng (không che cả trang)
+      var lan = ++lanTai;
+      dlHienTai = null;
+      $('#cnThongTin').text('');
+      $('#bangChamNghi tbody').html('<tr><td colspan="7" class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-1"></span> Đang lấy danh sách nghỉ...</td></tr>');
+      window.khachApi.yeucauApi('laydlnghicanhan', { ttrg: ttrg, __uuTien: true }, function (dl) {
+        if (lan === lanTai) veDs(dl); // bỏ qua kết quả cũ nếu đã chọn người khác
+      }, function (loi) {
+        if (lan !== lanTai) return;
+        $('#bangChamNghi tbody').html('<tr><td colspan="7" class="text-center text-danger py-3">' + esc((loi && loi.message) ? loi.message : String(loi)) + '</td></tr>');
+      });
+    };
+
+    window.pgvChamNghiGhi = function () {
+      var ttrg = $('#cnCanBo').val(), ngay = $('#cnNgay').val(), buoi = $('#cnBuoi').val(), ldo = String($('#cnLdo').val() || '').trim();
+      if (!ttrg) { bao('cbh', 'Vui lòng gõ tìm và chọn cán bộ trong danh sách.'); return; }
+      if (!ngay) { bao('cbh', 'Vui lòng chọn ngày nghỉ.'); return; }
+      if (!ldo) { bao('cbh', 'Vui lòng nhập lý do nghỉ.'); return; }
+      goi('chamnghi', { ttrg: ttrg, ngay: ngay, buoi: buoi, ldo: ldo }, function (dl) {
+        veDs(dl); $('#cnLdo').val(''); sauKhiThayDoi(dl);
+      });
+    };
+
+    window.pgvChamNghiXoa = function (chiSo) {
+      if (!dlHienTai || !dlHienTai.ds) return;
+      var r = dlHienTai.ds.filter(function (x) { return x.chiSo === chiSo; })[0];
+      if (!r) return;
+      var ttrg = dlHienTai.ttrg;
+      var thucHien = function () {
+        goi('xoanghi', { ttrg: ttrg, chiSo: chiSo, dong: r.dong }, function (dl) { veDs(dl); sauKhiThayDoi(dl); });
+      };
+      if (typeof hienThongb === 'function') hienThongb('xn', 'Xóa lần nghỉ: ' + r.ngay + ' ' + r.buoi + ' - ' + r.ldo + '?', thucHien);
+      else if (confirm('Xóa lần nghỉ này?')) thucHien();
+    };
+
+    $(document).off('click.pgvChamNghi').on('click.pgvChamNghi', '#tabNghi', function () { window.pgvChamNghiKhoiTao(); });
+    window.pgvChamNghiKhoiTao();
+  })();
+</script>
