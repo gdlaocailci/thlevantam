@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Khảo sát chất lượng học sinh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Khảo sát">
+</head>
+<body>
+<div id="thanhTai" class="loadbar"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="icons/icon.svg" alt="" class="logo">
+    <div>
+      <h1>KHẢO SÁT CHẤT LƯỢNG HỌC SINH</h1>
+      <p>Theo dõi sự tiến bộ của học sinh</p>
+    </div>
+    <div id="taiKhoan" class="account"></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="tabKhaoSat">🎯 Khảo sát lại</button>
+    <button class="tab" data-tab="tabTraCuu">🔎 Tra cứu</button>
+    <button class="tab" data-tab="tabThongKe">📊 Thống kê</button>
+    <button class="tab" data-tab="tabBanDoCL">🗺️ Bản đồ chất lượng</button>
+    <button class="tab" data-tab="tabLich">📅 Lịch khảo sát</button>
+    <button class="tab" data-tab="tabDe">📝 Đề kiểm tra</button>
+    <button class="tab" data-tab="tabLopHS">👥 Danh sách lớp</button>
+    <button class="tab" data-tab="tabQuyen" id="nutTabQuyen" hidden>🔐 Phân quyền</button>
+  </nav>
+  <div class="filters">
+    <label class="field"><span>Năm học</span><select id="namHoc"></select></label>
+    <label class="field ks-only"><span>Tháng</span><select id="thang"></select></label>
+    <label class="field grow ks-only"><span>Người nhập</span><input id="nguoiNhap" placeholder="Họ và tên giáo viên" autocomplete="name"></label>
+    <button id="btnTai" class="btn primary ks-only"><span class="ico">⟳</span> Lập bản đồ</button>
+    <div id="tkFilters" class="tk-filters"></div>
+    <button id="btnTaiLai" class="btn ghost" title="Tải lại dữ liệu của tab đang xem, không cần tải lại trang và đăng nhập lại">⟳ Tải lại</button>
+  </div>
+</header>
+
+<main class="wrap">
+ <div id="tabKhaoSat" class="tabpane">
+  <!-- Màn 1: Bản đồ khảo sát -->
+  <section id="banDo">
+    <div id="tongQuan" class="stats"></div>
+    <div class="map-toolbar">
+      <div id="boLoc" class="chips"></div>
+      <div class="dl-group">
+        <button id="btnTaiTatCa" class="btn ghost">⬇ Tải DS cần khảo sát (Excel)</button>
+        <button id="btnInTatCa" class="btn ghost">🖨 In tất cả</button>
+      </div>
+    </div>
+    <div id="luoiLop" class="grid"></div>
+  </section>
+
+  <!-- Màn 2: Danh sách HS + nhập kết quả -->
+  <section id="nhap" hidden>
+   <div id="dauNhap" class="dau-nhap">
+    <div class="entry-head">
+      <button id="btnQuayLai" class="back-map" title="Quay lại bản đồ khảo sát (phím Esc)">
+        <span class="bm-ico" aria-hidden="true">←</span>
+        <span class="bm-txt"><small>Quay lại</small><b>Bản đồ lớp</b></span>
+      </button>
+      <div class="entry-title">
+        <h2 id="tieuDeNhap"></h2>
+        <p id="moTaNhap"></p>
+        <div id="chonLan" class="chon-lan"></div>
+        <div class="ngay-ks"><label for="ngayKS">📅 Ngày khảo sát</label><input type="date" id="ngayKS"><small id="ngayKSNguon"></small></div>
+      </div>
+      <div class="dl-group">
+        <button id="btnTaiLop" class="btn ghost">⬇ Tải Excel</button>
+        <button id="btnInLop" class="btn ghost">🖨 In / PDF</button>
+      </div>
+      <div class="progress-pill" id="tienDo"></div>
+    </div>
+    <div class="note">Nhập điểm lần này (0–10). Ô <b>viền đậm</b> là môn dưới 5 lần trước, cần khảo sát lại. Ô <b>"Tùy chọn"</b> là môn đã đạt, chỉ nhập khi muốn kiểm tra tính bền vững. Ô chuyển <b class="ok">xanh</b> khi từ 5 trở lên, <b class="bad">đỏ</b> khi dưới 5.</div>
+    <div id="chonBar" class="chon-bar"></div>
+   </div>
+    <div id="bangHS" class="students"></div>
+  </section>
+ </div>
+
+ <!-- Tra cứu -->
+ <div id="tabTraCuu" class="tabpane" hidden>
+   <div class="panel-head"><div><h2>Tra cứu kết quả học sinh</h2><p id="tcMoTa" class="muted"></p></div>
+     <button class="btn ghost" data-export="tc">⬇ Xuất Excel (CSV)</button></div>
+   <div id="tcKetQua" class="tablebox"></div>
+ </div>
+
+ <!-- Thống kê -->
+ <div id="tabThongKe" class="tabpane" hidden>
+   <div class="panel-head"><div><h2>Thống kê chất lượng theo mức điểm</h2><p id="tkMoTa" class="muted"></p></div>
+     <button class="btn ghost" data-export="tk">⬇ Xuất Excel (CSV)</button></div>
+   <div id="tkKetQua" class="tablebox"></div>
+ </div>
+
+ <!-- Bản đồ đối chiếu chất lượng -->
+ <div id="tabBanDoCL" class="tabpane" hidden>
+   <div class="panel-head"><div><h2>Bản đồ đối chiếu chất lượng</h2><p id="clMoTa" class="muted"></p></div>
+     <button class="btn ghost" data-export="cl">⬇ Xuất Excel (CSV)</button></div>
+   <div id="clLegend" class="legend-scale"></div>
+   <div id="clKetQua" class="tablebox"></div>
+   <div class="panel-head" style="margin-top:22px"><div><h2>Hiệu quả khảo sát lại trong tháng</h2><p id="hqMoTa" class="muted"></p></div>
+     <button class="btn ghost" data-export="hq">⬇ Xuất Excel (CSV)</button></div>
+   <div id="hqKetQua" class="tablebox"></div>
+ </div>
+
+ <!-- Lịch khảo sát theo tuần của tháng tiếp theo -->
+ <div id="tabLich" class="tabpane" hidden>
+   <div class="panel-head"><div><h2>Lịch khảo sát theo tuần – tháng tiếp theo</h2><p id="lichMoTa" class="muted"></p></div>
+     <div class="dl-group"><button class="btn ghost" id="btnGhiLich" hidden title="Ghi ngày dự kiến của từng lượt vào trang Lich_KS (chỉ quản trị)">📌 Ghi ngày dự kiến vào Lich_KS</button>
+     <button class="btn primary" id="btnLichExcel">⬇ Tải Excel lịch khảo sát</button></div></div>
+   <div id="lichKetQua"></div>
+   <div class="panel-head" style="margin-top:22px"><div><h2>Căn cứ xếp lịch theo lớp</h2><p class="muted">Xếp theo tỷ lệ học sinh dưới 5 từ cao đến thấp. L1 · 32 = lần 1, dự kiến 32 học sinh.</p></div></div>
+   <div id="lichLop" class="tablebox"></div>
+   <div class="panel-head" style="margin-top:22px"><div><h2>Ngày khảo sát từng lần</h2><p id="nkMoTa" class="muted"></p></div>
+     <div class="dl-group"><label class="field sm"><span>Tháng</span><select id="nkThang"></select></label>
+     <button class="btn ghost" id="btnNkTai">⟳ Tải lại</button></div></div>
+   <div id="nkKetQua" class="tablebox"></div>
+ </div>
+
+ <!-- Đề kiểm tra: lịch kiểm tra từng môn, tải đề lên/xuống (máy chủ kiểm tra giờ mở đề) -->
+ <div id="tabDe" class="tabpane" hidden>
+   <div id="deKetQua"></div>
+ </div>
+
+ <!-- Danh sách lớp: thêm, xoá học sinh; nhập danh sách toàn trường từ Excel -->
+ <div id="tabLopHS" class="tabpane" hidden>
+   <div class="lh-thanh">
+     <div class="lh-tieude"><h2>Danh sách học sinh</h2><p id="lhMoTa" class="muted"></p></div>
+     <label class="lh-nhom"><span class="lh-nhan">Tháng</span><select id="lhThang"></select></label>
+     <div class="lh-nhom"><span class="lh-nhan">Tải xuống</span>
+       <select id="lhTaiPhamVi" aria-label="Phạm vi tải xuống"><option value="lop">Lớp đang chọn</option><option value="truong">Toàn trường</option></select>
+       <button class="btn ghost" id="btnLhMau" title="Tải danh sách ra Excel (dùng làm mẫu: sửa, thêm dòng rồi tải lên)">⬇ Excel</button></div>
+     <div class="lh-nhom" id="lhNhomLen"><span class="lh-nhan">Tải lên</span>
+       <select id="lhLenKieu" aria-label="Kiểu tải lên"><option value="lop">Vào lớp đang chọn</option><option value="moi">Lớp mới</option><option value="truong">Toàn trường (cột Lớp)</option></select>
+       <input id="lhLopMoi" maxlength="10" placeholder="Tên lớp, VD 3A2" aria-label="Tên lớp mới" hidden>
+       <button class="btn primary" id="btnLhExcel">📥 Chọn tệp</button>
+       <input type="file" id="lhTep" accept=".xlsx,.xls,.csv" hidden></div>
+     <button class="btn ghost" id="btnLenLop" title="Chuyển danh sách lớp sang năm học mới (chỉ quản trị)" hidden>🎓 Lên lớp</button>
+   </div>
+   <div id="lhKetQua"></div>
+ </div>
+
+ <!-- Phân quyền nhập điểm (chỉ quản trị) -->
+ <div id="tabQuyen" class="tabpane" hidden>
+   <div class="panel-head"><div><h2>Phân quyền nhập điểm</h2>
+     <p class="muted">Chỉ quản trị thấy trang này. Danh sách được lưu trong trang Danh_Muc (cột H: quản trị, cột I: giáo viên). Người có tên dưới đây đăng nhập Google bằng đúng email này là nhập được điểm.</p></div>
+     <button class="btn ghost" id="btnTaiQuyen">⟳ Tải lại</button></div>
+   <div id="quyenKetQua" class="quyen-grid"></div>
+   <div class="panel-head" style="margin-top:22px"><div><h2>Danh mục môn khảo sát</h2>
+     <p class="muted">Thêm môn: ghi vào Danh_Muc cột F và chèn cột điểm mới vào DaTa ngay sau môn cuối (đúng quy ước "thứ tự môn = thứ tự cột điểm"). Ngừng khảo sát: môn không còn xuất hiện ở bản đồ và màn nhập điểm, dữ liệu cũ giữ nguyên để thống kê. Chỉ xoá hẳn được môn chưa có điểm nào.</p></div></div>
+   <div id="monKetQua"></div>
+ </div>
+</main>
+
+<div id="hopThoai" class="modal" hidden><div class="modal-box"><button class="modal-x" id="dongHop">✕</button><div id="hopNoiDung"></div></div></div>
+
+<div id="thanhLuu" class="savebar" hidden>
+  <span id="tomTatLuu"></span>
+  <button id="btnLuu" class="btn primary">💾 Lưu kết quả</button>
+</div>
+<div id="thongBao" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="../sso-client.js"></script>
+<script src="auth.js"></script>
+<script src="quyen.js"></script>
+<script src="thongke.js"></script>
+<script src="taids.js"></script>
+<script src="lophs.js"></script>
+<script src="lich.js"></script>
+<script src="ngayks.js"></script>
+<script src="dekiemtra.js"></script>
+<script src="nenpdf.js"></script>
+<script src="chambai.js"></script>
+</body>
+</html>
