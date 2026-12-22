@@ -2960,9 +2960,35 @@ function toggleFolderMaximize() {
         try { var u = window.HT_SSO && HT_SSO.getUser(); return u && u.email ? String(u.email).toLowerCase() : ''; } catch (e) { return ''; }
     }
 
+    /* Mã đăng nhập Google chỉ sống 1 giờ, còn trang chủ vẫn nhớ tên tài khoản (sysName) sau đó:
+       vẫn hiện nút công tắc cho quản trị, khi bấm sẽ được mời đăng nhập lại. */
+    function laQuanTri() {
+        if (emailDangNhap() === EMAIL_QUAN_TRI) return true;
+        try { return String(localStorage.getItem(PREFIX_MEM + 'sysName') || '').trim().toLowerCase() === EMAIL_QUAN_TRI; } catch (e) { return false; }
+    }
+
+    /* Mã đăng nhập còn hạn của quản trị; '' nếu đã hết hạn hoặc thuộc tài khoản khác. */
+    function maQuanTriConHan() {
+        return emailDangNhap() === EMAIL_QUAN_TRI ? HT_SSO.getValidToken() || '' : '';
+    }
+
+    function moHopDangNhapLai() {
+        var nen = moHop('#1a73e8', '#e8f0fe', 'Cần đăng nhập lại',
+            '<p>Phiên đăng nhập Google của tài khoản quản trị đã hết hạn (mỗi phiên dài 1 giờ).</p>' +
+            '<p>Bấm "Đăng xuất", đăng nhập lại bằng <b>' + EMAIL_QUAN_TRI + '</b>, rồi bấm lại nút công tắc.</p>',
+            '<button type="button" id="cbhdl-dong">Huỷ</button>' +
+            '<button type="button" class="cbhdl-chinh" id="cbhdl-dangxuat">Đăng xuất</button>');
+        nen.querySelector('#cbhdl-dong').onclick = dongHop;
+        nen.querySelector('#cbhdl-dangxuat').onclick = function () {
+            /* Trang tải lại sau khi đăng xuất: không để cảnh báo che nút đăng nhập. */
+            try { sessionStorage.setItem(KHOA_PHIEN, '1'); } catch (e) {}
+            dangXuat();
+        };
+    }
+
     function capNhatNutQuanTri() {
         var nut = document.getElementById('cbhdl-congtac');
-        if (emailDangNhap() !== EMAIL_QUAN_TRI) { if (nut) nut.remove(); return; }
+        if (!laQuanTri()) { if (nut) nut.remove(); return; }
         if (!nut) {
             nut = document.createElement('button');
             nut.type = 'button';
@@ -2975,6 +3001,7 @@ function toggleFolderMaximize() {
     }
 
     function moBangQuanTri() {
+        if (!maQuanTriConHan()) { moHopDangNhapLai(); return; }
         var dangBat = trangThaiMayChu !== 'tat';
         var nen = moHop('#1a73e8', '#e8f0fe', 'Công tắc cảnh báo dung lượng',
             '<p>Trạng thái hiện tại: <b>' + (dangBat ? 'ĐANG BẬT' : 'ĐANG TẮT') + '</b>.</p>' +
@@ -2990,8 +3017,8 @@ function toggleFolderMaximize() {
             nutDoi.disabled = true;
             nutDoi.textContent = 'Đang lưu...';
             oLoi.style.display = 'none';
-            var khoa = '';
-            try { khoa = localStorage.getItem(PREFIX_MEM + 'session') || ''; } catch (e) {}
+            var khoa = maQuanTriConHan();
+            if (!khoa) { moHopDangNhapLai(); return; }
             goiMayChu({ action: 'datTrangThaiCanhBao', trangThai: dangBat ? 'tat' : 'bat', khoaBaoMat: khoa })
                 .then(function (kq) {
                     if (!kq || kq.status !== 'success') throw new Error((kq && kq.message) || 'Máy chủ không lưu được trạng thái.');
