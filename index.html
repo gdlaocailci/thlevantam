@@ -1300,7 +1300,27 @@ function taiBieuTuongCongKhai() {
         }
     }
 
+    /* Bộ nhớ trình duyệt (khoảng 5 triệu ký tự) dùng chung cho mọi trang gdlaocailci.github.io. Khi đầy, lệnh lưu phiên
+       đăng nhập báo lỗi ngầm và người dùng không vào được. Chỉ xoá bản nhớ tạm mà các phân hệ tự tải lại từ máy chủ. */
+    function damBaoBoNhoLuuPhien() {
+        const KHOA_THU = PREFIX_MEM + 'thuBoNho';
+        const conCho = () => {
+            try { localStorage.setItem(KHOA_THU, 'x'.repeat(20000)); return true; }
+            catch (e) { return false; }
+            finally { localStorage.removeItem(KHOA_THU); }
+        };
+        if (conCho()) return true;
+        Object.keys(localStorage)
+            .filter(k => /SmartTKB_CacheDaTuan|SDB_DATA_STATIC_SHARED|^PGV_SWR_|^SCV_APP_CACHE_/.test(k))
+            .forEach(k => localStorage.removeItem(k));
+        return conCho();
+    }
+
     function xuLyDangNhapThanhCong(response) { 
+        if (!damBaoBoNhoLuuPhien()) {
+            showAlertModal("<b>Chưa đăng nhập được:</b> bộ nhớ của trình duyệt trên máy này đã đầy nên không lưu được phiên đăng nhập.<br><br>Thầy/Cô vui lòng báo quản trị viên để được hỗ trợ dọn bộ nhớ.");
+            return;
+        }
         localStorage.setItem(PREFIX_MEM + 'session', response.credential);
         if (window.HT_SSO) HT_SSO.saveToken(response.credential); 
         kiemTraTrangThaiDangNhap(); 
