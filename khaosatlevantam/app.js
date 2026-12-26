@@ -65,7 +65,7 @@ const TRANG_THAI = {
   CHUA_CO_DU_LIEU: { ten: 'Chưa có dữ liệu', mau: 'gray' }
 };
 const state = { dm: null, banDo: [], loc: 'TAT_CA', lop: null, dsCache: {} };
-const KHOA_NHO = 'ksBanDoNho'; // bản đồ lần trước lưu trên máy để hiện ngay khi mở
+const KHOA_NHO = 'ksBanDoNhoLVT'; // bản đồ lần trước lưu trên máy để hiện ngay khi mở (tên riêng vì web Tả Phời cùng địa chỉ github.io)
 const khoaDot = () => `${$('namHoc').value}|${$('thang').value}`;
 
 /* ===== Khởi động ===== */
