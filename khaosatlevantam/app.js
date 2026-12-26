@@ -1,7 +1,7 @@
 /* ===== Lớp giao tiếp API ===== */
 /* Phiên bản Code.gs mà bản web này cần. Mỗi lần sửa Code.gs phải tăng số này ở CẢ HAI nơi
  * (PHIEN_BAN trong Code.gs và ở đây) để web báo ngay khi máy chủ chưa được triển khai đồng bộ. */
-const PHIEN_BAN_CAN = '2026-12-25.4';
+const PHIEN_BAN_CAN = '2026-12-26.2';
 const LOI_KET_NOI = 'Không kết nối được máy chủ Apps Script. Thường do Code.gs đang lỗi (dán trùng mã, thiếu tệp) '
   + 'hoặc chưa triển khai Phiên bản mới. Quản trị mở URL Web App trên trình duyệt để xem lỗi cụ thể.';
 const api = {
@@ -65,7 +65,7 @@ const TRANG_THAI = {
   CHUA_CO_DU_LIEU: { ten: 'Chưa có dữ liệu', mau: 'gray' }
 };
 const state = { dm: null, banDo: [], loc: 'TAT_CA', lop: null, dsCache: {} };
-const KHOA_NHO = 'ksBanDoNho'; // bản đồ lần trước lưu trên máy để hiện ngay khi mở
+const KHOA_NHO = 'ksBanDoNhoLVT'; // bản đồ lần trước lưu trên máy để hiện ngay khi mở (tên riêng vì web Tả Phời cùng địa chỉ github.io)
 const khoaDot = () => `${$('namHoc').value}|${$('thang').value}`;
 
 /* ===== Khởi động ===== */
