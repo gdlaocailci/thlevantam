@@ -469,7 +469,7 @@
                 
                 <div class="d-inline-flex align-items-center border-start ps-2">
                   <label class="me-1 fw-bold nhanNhiemVu text-nowrap" style="font-size:13px; margin-bottom: 0;">Điểm cộng/trừ:</label>
-                  <input type="number" id="nhapDiemThuong" oninput="capnhTdong()" class="nhapTuyChinh text-center fw-bold diemKhong shadow-sm" style="width: 50px; height: 26px; border-radius: 4px; display:inline-block;" value="0">
+                  <input type="number" id="nhapDiemThuong" oninput="capnhTdong()" onblur="pgvDtRoiO()" onkeydown="if (event.key === 'Enter') this.blur()" class="nhapTuyChinh text-center fw-bold diemKhong shadow-sm" style="width: 50px; height: 26px; border-radius: 4px; display:inline-block;" value="0">
                 </div>
               </div>
             </div>
@@ -547,6 +547,31 @@
     </div>
 </div>
 
+<style>
+  .pgv-mc-dien { line-height: 2.3; font-size: 14px; max-height: 45vh; overflow-y: auto; padding: 6px 10px; border: 1px solid #ced4da; border-radius: 6px; background: #f8f9fa; }
+  .pgv-mc-dien input { line-height: 1.3; font-weight: 600; color: #b02a37; border: 1px solid #dc3545; border-radius: 4px; padding: 2px 5px; background: #fff; }
+  .pgv-mc-dien .o-so { width: 48px; text-align: center; }
+  .pgv-mc-dien .o-chu { width: 260px; max-width: 100%; }
+  .pgv-mc-dien .o-thieu { background: #ffe3e6; }
+  #dtLyDo::placeholder { color: #8a8f94; opacity: 1; }
+  .pgv-mc-dong { font-size: 12.5px; line-height: 1.4; padding: 1px 4px 3px; }
+  /* Phần đã nhập: chữ đen đậm; mô tả của mức: chữ nâu trên nền vàng nhạt */
+  .pgv-mc-dong summary { cursor: pointer; color: #111827; font-weight: 600; }
+  .pgv-mc-dong .mo-ta { color: #7A3E00; background: #FFF9EF; border-left: 3px solid #E3B873; padding: 3px 8px; margin-top: 3px; }
+  .pgv-mc-dong .mo-ta b { color: #111827; }
+  .pgv-mc-dong .muc { color: #fff; border-radius: 4px; padding: 0 7px; font-weight: 700; white-space: nowrap; }
+  /* Cỡ chữ bảng nhập điểm trên máy tính và máy tính bảng (điện thoại có cỡ riêng ở trên) */
+  @media screen and (min-width: 769px) {
+    #bangNviec td, #bangNviec textarea.form-control, #bangNviec input.form-control, #bangNviec select.form-select { font-size: 16px; }
+    #bangNviec thead th { font-size: 15px; }
+    #bangNviec input.chonKq::placeholder { font-size: 14px; }
+    #bangNviec .pgv-mc-dong { font-size: 15px; }
+  }
+  @media screen and (min-width: 769px) and (max-width: 1100px) {
+    #bangNviec input.nhapTgGiao, #bangNviec input.nhapTgHt { font-size: 15px; padding: 4px 2px !important; }
+    #bangNviec input.chonKq::placeholder { font-size: 12.5px; }
+  }
+</style>
 <!-- Modal Nhập Minh Chứng khi đạt mức điểm tối đa -->
 <div id="modalNhapMinhChung" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0, 0, 0, 0.5); align-items: center; justify-content: center; padding: 12px;">
   <div class="card shadow-lg border-0" style="width: 100%; max-width: 540px; border-radius: 8px; overflow: hidden; animation: fadeIn 0.15s ease;">
@@ -557,6 +582,7 @@
     <div class="card-body p-3">
       <div id="mcThongTinNhiemVu" class="p-2 mb-2 bg-light border rounded text-dark" style="max-height: 140px; overflow-y: auto; line-height: 1.45; font-size: 14px;"></div>
       <label id="mcNhanNoiDung" for="txtMinhChungModal" class="form-label fw-bold small text-primary mb-1">Nội dung minh chứng <span class="text-danger">*</span></label>
+      <div id="mcVungDien" class="pgv-mc-dien" style="display: none;"></div>
       <textarea id="txtMinhChungModal" class="form-control" rows="4" placeholder="Hãy viết nội dung đã làm được theo yêu cầu tiêu chí Hoặc nếu có báo cáo chi tiết đính kèm đã thể hiện thì hãy nhập (Đã có báo cáo đính kèm)" style="font-size: 13px; resize: vertical;" oninput="anCanhBaoModalMinhChung()"></textarea>
       <div id="mcCanhBaoLoi" class="alert alert-danger py-1 px-2 mt-2 mb-0 small fw-bold" style="display: none; font-size: 12px;"><i class="bi bi-exclamation-triangle-fill me-1"></i> <span id="mcCanhBaoText">Vui lòng nhập nội dung minh chứng trước khi xác nhận.</span></div>
       <div id="mcGhiChuDuoi" class="form-text small text-muted mt-1">Minh chứng sẽ tự động gán trong ô Báo cáo tóm tắt.</div>
@@ -564,6 +590,27 @@
     <div class="card-footer bg-light d-flex justify-content-end gap-2 py-2 px-3">
       <button type="button" class="btn btn-sm btn-secondary" onclick="dongModalMinhChung()">Hủy</button>
       <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="xacNhanMinhChung()"><i class="bi bi-check-circle me-1"></i> Xác nhận</button>
+    </div>
+  </div>
+</div>
+
+<!-- Khung bắt buộc nhập lý do khi người giám sát đổi điểm cộng/trừ -->
+<div id="modalLyDoDiemThuong" style="display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(0, 0, 0, 0.5); align-items: center; justify-content: center; padding: 12px;" onkeydown="if (event.key === 'Escape') pgvDtDongKhung()">
+  <div class="card shadow-lg border-0" style="width: 100%; max-width: 480px; border-radius: 8px; overflow: hidden; animation: fadeIn 0.15s ease;">
+    <div class="card-header bg-primary text-white d-flex align-items-center justify-content-between py-2 px-3">
+      <span class="fw-bold" style="font-size: 14px;"><i class="bi bi-pencil-square me-1"></i> Lý do thưởng/trừ điểm</span>
+      <button type="button" class="btn-close btn-close-white" style="font-size: 11px;" onclick="pgvDtDongKhung()" aria-label="Đóng"></button>
+    </div>
+    <div class="card-body p-3">
+      <div id="dtThongTin" class="p-2 mb-2 bg-light border rounded text-dark" style="font-size: 14px;"></div>
+      <label for="dtLyDo" class="form-label fw-bold small text-primary mb-1">Lý do <span class="text-danger">*</span></label>
+      <textarea id="dtLyDo" class="form-control" rows="3" placeholder="Thưởng/trừ ở tiêu chí nào, bao nhiêu điểm và lý do cụ thể" style="font-size: 13px; resize: vertical;" oninput="document.getElementById('dtCanhBao').style.display = 'none'"></textarea>
+      <div id="dtCanhBao" class="alert alert-danger py-1 px-2 mt-2 mb-0 small fw-bold" style="display: none; font-size: 12px;"><i class="bi bi-exclamation-triangle-fill me-1"></i> Hãy nhập lý do, hoặc bấm Hủy để trở về điểm cũ.</div>
+      <div class="form-text small text-muted mt-1">Lý do sẽ tự động gán vào ô ý kiến. Không nhập thì điểm trở về <span id="dtDiemCu"></span>.</div>
+    </div>
+    <div class="card-footer bg-light d-flex justify-content-end gap-2 py-2 px-3">
+      <button type="button" class="btn btn-sm btn-secondary" onclick="pgvDtDongKhung()">Hủy</button>
+      <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="pgvDtXacNhan()"><i class="bi bi-check-circle me-1"></i> Xác nhận</button>
     </div>
   </div>
 </div>
@@ -630,14 +677,74 @@ function kiemTraLaGS() {
     if (typeof canbHientai !== 'undefined' && canbHientai.quyen === 'gs') return true;
     return false;
 }
+// ----- ĐIỂM CỘNG/TRỪ: sửa xong, rời khỏi ô thì phải nhập lý do; không nhập thì điểm trở về giá trị trước khi sửa -----
+let _dtLyDo = null; // { diem, chu }: điểm mới đã có lý do nhưng chưa lưu ở hồ sơ đang mở
+
+function pgvDtSo(v) { return parseFloat(String(v === undefined || v === null ? 0 : v).replace(/,/g, '.')) || 0; }
+
+function pgvDtDaLuu() { return pgvDtSo((typeof canbHientai !== 'undefined' && canbHientai && canbHientai.tde) ? canbHientai.tde.dthuong : 0); }
+
+// Điểm gần nhất được chấp nhận: điểm mới đã có lý do, nếu không có thì là điểm đang lưu
+function pgvDtDiemHopLe() {
+    let y = document.getElementById('oNoiDungYkienLanhDao');
+    return (_dtLyDo && y && y.value.trim() !== '') ? _dtLyDo.diem : pgvDtDaLuu();
+}
+
+function pgvDtThieuLyDo() { return pgvDtSo(document.getElementById('nhapDiemThuong').value) !== pgvDtDiemHopLe(); }
+
+function pgvDtDatDiem(diem) {
+    document.getElementById('nhapDiemThuong').value = diem;
+    capnhTdong();
+}
+
+// Ghi lý do vào ô ý kiến của người giám sát; lý do cũ chưa lưu thì thay bằng lý do mới
+function pgvDtGanLyDo(chu) {
+    let y = document.getElementById('oNoiDungYkienLanhDao'), cacDong = y.value.trim() === '' ? [] : y.value.trim().split('\n');
+    let viTri = _dtLyDo ? cacDong.indexOf(_dtLyDo.chu) : -1;
+    if (viTri >= 0) cacDong.splice(viTri, 1);
+    if (chu) cacDong.splice(viTri >= 0 ? viTri : cacDong.length, 0, chu);
+    y.value = cacDong.join('\n');
+}
+
+function pgvDtRoiO() {
+    let o = document.getElementById('nhapDiemThuong');
+    if (o.disabled || o.readOnly || window.PGV_IS_SELF || document.activeElement === o) return; // chỉ chuyển cửa sổ, chưa rời ô
+    if (o.value.trim() === '') { pgvDtDatDiem(pgvDtDiemHopLe()); return; }
+    if (_dtLyDo && pgvDtSo(o.value) === pgvDtDaLuu()) { pgvDtGanLyDo(''); _dtLyDo = null; return; } // đã đưa về điểm đang lưu
+    if (pgvDtThieuLyDo()) pgvDtMoKhung();
+}
+
+function pgvDtMoKhung() {
+    let cu = pgvDtDiemHopLe(), moi = pgvDtSo(document.getElementById('nhapDiemThuong').value), chu = v => String(v).replace('.', ',');
+    let ten = (typeof canbHientai !== 'undefined' && canbHientai && canbHientai.tde && canbHientai.tde.tenn) || '';
+    document.getElementById('dtThongTin').innerHTML = `${ten ? pgvEscNV(ten) + '<br>' : ''}Điểm cộng/trừ: <b>${chu(cu)}</b> đổi thành <b class="${moi < 0 ? 'text-danger' : 'text-primary'}">${chu(moi)}</b>`;
+    document.getElementById('dtDiemCu').innerText = chu(cu);
+    document.getElementById('dtLyDo').value = '';
+    document.getElementById('dtCanhBao').style.display = 'none';
+    document.getElementById('modalLyDoDiemThuong').style.display = 'flex';
+    setTimeout(() => document.getElementById('dtLyDo').focus(), 50);
+}
+
+function pgvDtXacNhan() {
+    let chu = document.getElementById('dtLyDo').value.replace(/[\[{]/g, '(').replace(/[\]}]/g, ')').replace(/[\u200B\s]+/g, ' ').trim(); // ngoặc vuông dùng để đánh dấu người ghi
+    if (chu === '') { document.getElementById('dtCanhBao').style.display = 'block'; document.getElementById('dtLyDo').focus(); return; }
+    pgvDtGanLyDo(chu);
+    _dtLyDo = { diem: pgvDtSo(document.getElementById('nhapDiemThuong').value), chu: chu };
+    document.getElementById('modalLyDoDiemThuong').style.display = 'none';
+    gdang(document.getElementById('oNoiDungYkienLanhDao'));
+}
+
+function pgvDtDongKhung() {
+    document.getElementById('modalLyDoDiemThuong').style.display = 'none';
+    pgvDtDatDiem(pgvDtDiemHopLe());
+}
+
 function kiemTraQuyenTruyCap() {
     var selectGv = document.getElementById("hopChonGv"); 
     var nutLuu = document.getElementById("nutLuuTam"); 
     var nutNop = document.getElementById("nutNopBcao");
-    var diemThuong = document.getElementById("nhapDiemThuong");
     var isBGH = kiemTraLaBGH();
     var isGS = kiemTraLaGS();
-    var isXXX = kiemTraLaXXX(); // <-- Kiểm tra riêng quyền xxx
 
     if (cotETonTai && selectGv && selectGv.style.display !== "none") {
         var daChon = selectGv.value && selectGv.value !== "";
@@ -664,16 +771,6 @@ function kiemTraQuyenTruyCap() {
         } 
     }
 
-    // --- QUY ĐỊNH RIÊNG CHO Ô ĐIỂM CỘNG/TRỪ ---
-    // Chỉ duy nhất người có quyền "xxx" mới được mở khóa (khi hồ sơ chưa bị Khóa)
-    if (diemThuong) {
-        if (pgvTabCoQuyen('nv_sua_diem_ct', isXXX) && trangThaiKhoa !== "Khóa") {
-            diemThuong.disabled = false;
-        } else {
-            diemThuong.disabled = true;
-        }
-    }
-    
     apDungKhoaGiaoDien(); 
 }
 
@@ -909,6 +1006,9 @@ function apDungKhoaGiaoDien() {
     let isBGH = kiemTraLaBGH() || pgvTabCoQuyen('nv_ghi_ykien_ld', false);
     let isGS = kiemTraLaGS();
 
+    // Điểm cộng/trừ: chỉ người có quyền "Sửa ô Điểm cộng/trừ" được sửa, khi hồ sơ chưa Khóa và không phải hồ sơ của chính mình
+    $('#nhapDiemThuong').prop('disabled', isLocked || window.PGV_IS_SELF !== false || !pgvTabCoQuyen('nv_sua_diem_ct', kiemTraLaXXX()));
+
     $('#nhapSngayNghi, #nhapLdoNghi, #oNoiDungYkienLanhDao').prop('disabled', isLocked);
     $('#nhapYkien, #nhapBcao').prop('disabled', false);
     if (isLocked) {
@@ -1007,6 +1107,8 @@ function xulyLuuTam(ath = false, xltc = null) {
         return;
     }
 
+    if (!window.PGV_IS_SELF && pgvDtThieuLyDo()) { pgvDtMoKhung(); return; } // điểm cộng/trừ đã đổi mà chưa có lý do
+
     const ntl = document.getElementById("nutLuuTam"); if(ntl && !ath) ntl.disabled = true; if(!ath) hienTaiDl("✨ Đang ghi nhớ kết quả...");
     
     let dlbg = [];
@@ -1044,7 +1146,7 @@ function xulyLuuTam(ath = false, xltc = null) {
 
     khachApi.luuTam(ht, function(kq) {
         if(!ath) anTaiDl(); if(ntl && !ath) ntl.disabled = false; if(typeof mokBcao === 'function') mokBcao();
-        if (kq && kq.ttai === 'tcong') { if (typeof cacheCanb !== 'undefined' && cacheCanb[maTrangDich] && cacheCanb[maTrangDich].tde) { cacheCanb[maTrangDich].tde.kienn = ht.kienn; } if (!ath) { if (typeof hienThongb === 'function') hienThongb('tcong', "Đã ghi nhớ kết quả thành công!"); } if(xltc) xltc(); }
+        if (kq && kq.ttai === 'tcong') { if (typeof cacheCanb !== 'undefined' && cacheCanb[maTrangDich] && cacheCanb[maTrangDich].tde) { cacheCanb[maTrangDich].tde.kienn = ht.kienn; cacheCanb[maTrangDich].tde.dthuong = ht.dthuong; } if (typeof canbHientai !== 'undefined' && canbHientai && canbHientai.canb && canbHientai.canb.ttrg === maTrangDich) { if (canbHientai.tde) canbHientai.tde.dthuong = ht.dthuong; _dtLyDo = null; } if (!ath) { if (typeof hienThongb === 'function') hienThongb('tcong', "Đã ghi nhớ kết quả thành công!"); } if(xltc) xltc(); }
         else { if (ath) moKhoaSauLoiNop(); let ltc = kq ? kq.tbao : "Lỗi"; if (typeof hienThongb === 'function') hienThongb('loi', "Lỗi lưu: " + ltc); }
     }, function(loi) { if(!ath) anTaiDl(); else moKhoaSauLoiNop(); if(ntl && !ath) ntl.disabled = false; if (typeof hienThongb === 'function') hienThongb('loi', "Lỗi Server: " + loi.message); });
 }
@@ -1094,7 +1196,24 @@ function nopBcaoChinh() {
     }); 
     if (!bhl) return;
 
-    hienThongb('xn', "Hệ thống sẽ đồng bộ nhật ký và nộp báo cáo. Xác nhận?", function() {
+    // Chỗ "......." trong mô tả không được để trống: mở ngay tiêu chí còn thiếu đầu tiên để cập nhật
+    let soat = pgvMcSoatTruocKhiNop();
+    if (soat.thieu.length > 0) {
+        let dau = soat.thieu[0];
+        let cauThieu = `Chưa nộp được: còn ${soat.thieu.length} tiêu chí chưa điền đủ số liệu, hoặc ghi 0 ở mức cao nhất.`;
+        let cheDo = laMucDiemToiDa(dau.tr, dau.diem) ? 'max' : (laMucDiemNhoNhat(dau.tr, dau.diem) ? 'min' : 'giua');
+        moModalMinhChung(dau.tr, dau.diem, dau.diem, cheDo);
+        if (_dongDangNhapMinhChung === dau.tr) {
+            document.getElementById('mcCanhBaoText').innerText = cauThieu + ' Hãy điền tiêu chí này rồi bấm Nộp báo cáo lại.';
+            document.getElementById('mcCanhBaoLoi').style.display = 'block';
+        } else {
+            hienThongb('loi', cauThieu + '\n- ' + soat.thieu.map(x => x.ten).join('\n- '));
+        }
+        return;
+    }
+    let cauNhac = soat.nhac.length ? 'Lưu ý: nhận mức cao nhất nhưng số liệu chưa đủ:\n' + soat.nhac.join('\n') + '\n\n' : '';
+
+    hienThongb('xn', cauNhac + "Hệ thống sẽ đồng bộ nhật ký và nộp báo cáo. Xác nhận?", function() {
       const ntn = document.getElementById('nutNopBcao'); if(ntn) ntn.disabled = true; hienTaiDl("🚀 Bước 1: Đang lưu vào nhật ký cá nhân...");
       xulyLuuTam(true, function() {
           hienTaiDl("🚀 Bước 2: Đang ghi vào dữ liệu tổng...");
@@ -1421,7 +1540,7 @@ function veBangNviec(db) {
         let vTgGiao = (tGiao.toLowerCase() === "dd/mm/yyyy") ? "" : tGiao;
         let vTgHt   = (tHt.toLowerCase() === "dd/mm/yyyy") ? "" : tHt;
 
-        let htmlDiem = `<input type="text" class="form-control form-control-sm text-center fw-bold chonKq" data-config="${safeConfig}" value="${pgvEscNV(valChon)}" placeholder="-- Chọn hoặc nhập giá trị --" style="color:red; ${dsp}" onfocus="this.setAttribute('data-val-truoc', this.value)" oninput="xuLyNhapDiem(this)" onblur="xuLyBlurNhapDiem(this)" onkeydown="xuLyKeydownDiem(event, this)">`;
+        let htmlDiem = `<input type="text" class="form-control form-control-sm text-center fw-bold chonKq" data-config="${safeConfig}" value="${pgvEscNV(valChon)}" placeholder="Nhập điểm" style="color:red; ${dsp}" onfocus="this.setAttribute('data-val-truoc', this.value)" oninput="xuLyNhapDiem(this)" onblur="xuLyBlurNhapDiem(this)" onkeydown="xuLyKeydownDiem(event, this)">`;
         
         if (valConfig.includes("|") || valConfig.includes(";") || valConfig.includes("\n") || valConfig.trim().startsWith("-")) {
             let optsArray = [];
@@ -1497,7 +1616,7 @@ function veBangNviec(db) {
                            class="form-control form-control-sm text-center fw-bold chonKq" 
                            data-config="${safeConfig}" 
                            value="${pgvEscNV(valChon)}" 
-                           placeholder="-- Chọn hoặc nhập giá trị --"
+                           placeholder="Nhập điểm"
                            style="color:red; min-height:30px; height:auto; padding-right:22px; cursor:text; ${dsp}" 
                            onclick="moDanhSachDiem(event, this)"
                            onfocus="this.setAttribute('data-val-truoc', this.value)"
@@ -1608,6 +1727,13 @@ function kiemTraThoiGianHtHopLe(dongHienTai, thongBao = true) {
     return true;
 }
 
+// Tiêu chí ĐẾM (tên bắt đầu bằng "Số tồn tại"): ô kết quả là số tồn tại, chỉ xét ràng buộc J:M, không cộng vào tổng điểm.
+// Phải giống hệt pgv_kq_la_tieu_chi_dem trong Apps Script
+function laTieuChiDem(dong) {
+    let o = dong ? dong.querySelector('.nhapNdung') : null;
+    return !!o && /^số tồn tại(\s|,|$)/.test(o.value.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase());
+}
+
 function layGiaTriChonLonNhat(input) {
     if (!input) return null;
     let dongHienTai = input.closest('tr');
@@ -1662,7 +1788,7 @@ function layGiaTriChonLonNhat(input) {
         let tongSoMuc = dsGiaTriSo.length;
         let mucToiDaDuocChon = tongSoMuc - 1;
         
-        if (dongHienTai) {
+        if (dongHienTai && !laTieuChiDem(dongHienTai)) { // số tồn tại không bị giới hạn theo ngày hoàn thành
             let theTgGiao = dongHienTai.querySelector('.nhapTgGiao');
             let theTdo = dongHienTai.querySelector('.nhapTdo');
             let theTgHt = dongHienTai.querySelector('.nhapTgHt');
@@ -1736,6 +1862,8 @@ function xuLyNhapDiem(input) {
         }
     }
     
+    if (laTieuChiDem(dongHienTai)) cleanVal = cleanVal.replace(/\D.*$/, ''); // số tồn tại là số nguyên
+    
     let maxVal = layGiaTriChonLonNhat(input);
     if (maxVal !== null && cleanVal !== "" && cleanVal !== "-") {
         let valFloat = parseFloat(cleanVal.replace(/,/g, '.'));
@@ -1808,7 +1936,7 @@ function xuLyBlurNhapDiem(input) {
         } else if (laMucDiemNhoNhat(dongHienTai, input.value)) {
             moModalMinhChung(dongHienTai, input.value, valTruoc, 'min');
         } else {
-            xoaMinhChungCuaDong(dongHienTai);
+            xuLyMucGiua(dongHienTai, input.value, valTruoc);
         }
     }
 }
@@ -1892,7 +2020,7 @@ function moDanhSachDiem(suKien, ptu) {
         let xetDieuKien = false;
         let mucToiDaDuocChon = tongSoMuc - 1; 
         
-        if (ngayGiao !== null && ngayHt !== null) {
+        if (ngayGiao !== null && ngayHt !== null && !laTieuChiDem(ptu.closest('tr'))) {
             xetDieuKien = true;
             let timeGiao = Date.UTC(ngayGiao.getFullYear(), ngayGiao.getMonth(), ngayGiao.getDate());
             let timeHt = Date.UTC(ngayHt.getFullYear(), ngayHt.getMonth(), ngayHt.getDate());
@@ -2026,8 +2154,16 @@ function chonGiaTriDiem(ptu, giaTriDiem) {
     } else if (laMucDiemNhoNhat(dongHienTai, giaTriDiem)) {
         moModalMinhChung(dongHienTai, giaTriDiem, giaTriTruocDo, 'min');
     } else {
-        xoaMinhChungCuaDong(dongHienTai);
+        xuLyMucGiua(dongHienTai, giaTriDiem, giaTriTruocDo);
     }
+}
+
+// Điểm nằm trong khoảng của mức nào thì nhập theo mô tả của mức đó. Bỏ trống điểm hoặc tiêu chí không có mô tả mức thì xóa dòng minh chứng cũ
+function xuLyMucGiua(dongHienTai, giaTriDiem, giaTriTruocDo) {
+    let moTa = String(giaTriDiem || '').trim() === '' ? '' : layMucTieuMucDiemCuaDong(dongHienTai, giaTriDiem);
+    if (laTieuChiDem(dongHienTai) && parseFloat(giaTriDiem) === 0) moTa = ''; // không có tồn tại thì không phải kể tên
+    if (moTa !== '') moModalMinhChung(dongHienTai, giaTriDiem, giaTriTruocDo, 'giua');
+    else xoaMinhChungCuaDong(dongHienTai);
 }
 
 // ===== TÍNH NĂNG NHẬP MINH CHỨNG TỰ ĐỘNG KHI ĐẠT ĐIỂM TỐI ĐA =====
@@ -2036,6 +2172,7 @@ let _giaTriDiemTruocKhiMo = "";
 let _cheDoModalMinhChung = "max";
 
 function laMucDiemToiDa(dongHienTai, giaTriDiem) {
+    if (laTieuChiDem(dongHienTai)) return false;
     if (!dongHienTai || giaTriDiem === undefined || giaTriDiem === null || String(giaTriDiem).trim() === "") return false;
     let valFloat = parseFloat(String(giaTriDiem).replace(/,/g, '.'));
     if (isNaN(valFloat) || valFloat <= 0) return false;
@@ -2064,6 +2201,7 @@ function laMucDiemToiDa(dongHienTai, giaTriDiem) {
 }
 
 function laMucDiemNhoNhat(dongHienTai, giaTriDiem) {
+    if (laTieuChiDem(dongHienTai)) return false;
     if (!dongHienTai || giaTriDiem === undefined || giaTriDiem === null || String(giaTriDiem).trim() === "") return false;
     let valFloat = parseFloat(String(giaTriDiem).replace(/,/g, '.'));
     if (isNaN(valFloat)) return false;
@@ -2115,6 +2253,12 @@ function layMucTieuMucDiemCuaDong(dongHienTai, giaTriDiem, cheDo = "") {
     if (!isNaN(valFloat)) {
         let khop = dsMuc.find(item => item.num !== null && Math.abs(item.num - valFloat) < 1e-6);
         if (khop) return khop.txt;
+        // Điểm gõ tay nằm giữa các mức (vd 8 trong "Khá (7 - 9 điểm)"): lấy mức cao nhất có cận dưới không vượt quá điểm
+        let theoKhoang = dsMuc.map(item => {
+            let k = item.txt.match(/^[^(:]{1,25}\(\s*([\d.,]+)[^)]*điểm\s*\)/);
+            return { txt: item.txt, can: k ? parseFloat(k[1].replace(/,/g, '.')) : NaN };
+        }).filter(item => item.can <= valFloat).sort((a, b) => b.can - a.can);
+        if (theoKhoang.length > 0) return theoKhoang[0].txt;
     }
     let coSo = dsMuc.filter(item => item.num !== null);
     if (coSo.length > 0) {
@@ -2123,6 +2267,443 @@ function layMucTieuMucDiemCuaDong(dongHienTai, giaTriDiem, cheDo = "") {
         if (cheDo === 'max') return coSo[coSo.length - 1].txt;
     }
     return "";
+}
+
+// ----- Ô ĐIỀN TRONG MÔ TẢ: chữ cố định, chỉ nhập số và chữ ở chỗ "......." hoặc "(ghi rõ ...)" -----
+let _phanMoTaDangDien = [];
+let _daNhacTyLe = false; // đã nhắc số liệu chưa đủ; sửa số liệu thì nhắc lại
+
+function pgvMcTachMoTa(moTa) {
+    // a/b; "....... (ghi rõ)" là một ô; "......."; "(... ghi rõ ...)"; ", ghi rõ ..." ở cuối câu mô tả
+    const mau = /\.{4,}\s*\/\s*\.{4,}|\.{4,}\s*\(ghi rõ\)|\.{4,}|\([^().]*ghi rõ[^().]*\)|, ghi rõ [^.()]*(?:\(nếu có\))?$/g;
+    let phan = [], viTri = 0, m;
+    while ((m = mau.exec(moTa)) !== null) {
+        if (m.index > viTri) phan.push({ k: 'chu', t: moTa.slice(viTri, m.index) });
+        if (m[0].startsWith('(')) phan.push({ k: 'ten', goiY: m[0].slice(1, -1) });
+        else if (m[0].startsWith(', ')) phan.push({ k: 'chu', t: ', ' }, { k: 'ten', goiY: m[0].slice(2) });
+        else if (m[0].includes('/')) phan.push({ k: 'tyle' });
+        else phan.push({ k: /:\s*$/.test(moTa.slice(0, m.index)) ? 'ten' : 'so', goiY: 'ghi rõ' });
+        viTri = m.index + m[0].length;
+    }
+    if (viTri < moTa.length) phan.push({ k: 'chu', t: moTa.slice(viTri) });
+    return phan;
+}
+
+// Nhãn đi sau con số; nhãn chỉ một từ (lần, buổi...) thì ghép thêm cụm chữ đứng trước để không mất nghĩa
+function pgvMcNhanSo(phan, i) {
+    let sau = (phan[i + 1] && phan[i + 1].k === 'chu') ? phan[i + 1].t.replace(/^\)\s*/, '') : '';
+    sau = sau.split(/[,.:;()]| và | hoặc /)[0].trim();
+    if (sau.split(/\s+/).length > 1) return { truoc: '', sau: sau };
+    let truoc = (phan[i - 1] && phan[i - 1].k === 'chu') ? phan[i - 1].t.replace(/\(\s*$/, '') : '';
+    truoc = truoc.split(i > 1 ? /[.;:(),]|hoặc / : /[.;:()]|hoặc /).pop().replace(/^[\s,]+/, '').replace(/^(Đã|Có|có|Bị|Được|từ)\s+/, '').trim();
+    return { truoc: truoc, sau: sau };
+}
+
+// Nhãn của số liệu trong báo cáo, để mỗi con số đều nói rõ là số gì. Tên không chứa dấu phẩy vì dấu phẩy dùng để ngăn các số liệu.
+// [chữ đứng trước ô (có thể bỏ trống), chữ đứng ngay sau ô, từ ghi trước số, tên ghi sau số]; xét từ trên xuống, dòng khớp đầu tiên được dùng.
+// Mô tả không có trong bảng thì lấy nguyên cụm chữ quanh ô (pgvMcNhanSo)
+const PGV_MC_NHAN = [
+    // Phần 1
+    ['', 'buổi sinh hoạt chính trị', 'dự', 'buổi sinh hoạt chính trị và học tập nghị quyết'],
+    ['tuyên truyền', 'lần', 'tuyên truyền', 'lần'],
+    ['', 'nguy cơ tiêu cực', 'phòng ngừa', 'nguy cơ tiêu cực'],
+    ['', 'phản ánh về dạy thêm, thu chi', '', 'phản ánh về dạy thêm và thu chi'],
+    ['', 'phản ánh về thu chi', '', 'phản ánh về thu chi'],
+    ['', 'phản ánh về thái độ phục vụ', '', 'phản ánh về thái độ phục vụ'],
+    ['', 'phản ánh về phục vụ', '', 'phản ánh về phục vụ'],
+    ['biểu dương', 'lần', 'được ghi nhận và biểu dương', 'lần'],
+    ['nhắc nhở', 'lần về tác phong', 'bị nhắc nhở', 'lần về tác phong'],
+    ['giúp', 'đồng nghiệp', 'giúp', 'đồng nghiệp'],
+    ['', 'báo cáo của tháng', 'nộp đúng hạn', 'báo cáo'],
+    ['', 'báo cáo phải sửa', '', 'báo cáo phải sửa'],
+    ['', 'báo cáo nộp chậm', '', 'báo cáo nộp chậm'],
+    ['', 'việc bất đồng', '', 'việc bất đồng phải hòa giải'],
+    ['', 'nội dung tự học hoặc cải tiến', 'áp dụng', 'nội dung tự học hoặc cải tiến'],
+    ['', 'nội dung chuyên môn', 'tự học', 'nội dung chuyên môn'],
+    ['tự học', 'nội dung', 'tự học', 'nội dung'],
+    ['', 'buổi tập huấn', 'vắng có phép', 'buổi tập huấn'],
+    ['', 'lần về cách làm mới', 'phải nhắc', 'lần về cách làm mới'],
+    ['', 'công cụ số', 'dùng', 'công cụ số'],
+    ['', 'vướng mắc', 'giải quyết', 'vướng mắc'],
+    ['', 'cam kết', 'thực hiện', 'cam kết và lời hứa'],
+    ['', 'lần khi dùng công cụ số', 'phải nhắc hoặc hỗ trợ', 'lần khi dùng công cụ số'],
+    ['tiếp thu', 'ý kiến', 'tiếp thu', 'ý kiến góp ý'],
+    ['', 'ý kiến góp ý hợp lý', '', 'ý kiến góp ý chưa tiếp thu'],
+    ['', 'hạn chế của tháng trước', 'sửa xong', 'hạn chế của tháng trước'],
+    ['', 'việc khó', 'nhận', 'việc khó'],
+    // Phần 2, giáo viên
+    ['', 'kế hoạch bài dạy', '', 'kế hoạch bài dạy được duyệt'],
+    ['ký sổ', 'tiết', 'dạy và ký sổ', 'tiết'],
+    ['dùng thiết bị', 'tiết có yêu cầu', 'dùng thiết bị', 'tiết'],
+    ['', 'tiết được dự giờ', '', 'tiết được dự giờ'],
+    ['', 'lớp, môn chấm chữa', '', 'lớp và môn chấm chữa chậm'],
+    ['', 'lớp, môn', 'chấm chữa đúng tiến độ', 'lớp và môn'],
+    ['', 'tiết lên lớp không có kế hoạch', '', 'tiết không có kế hoạch bài dạy'],
+    ['', 'ngày công', 'đủ', 'ngày công'],
+    ['chưa bàn giao', 'lần', 'nghỉ có phép chưa bàn giao bài', 'lần'],
+    ['nghỉ có phép', 'buổi', 'nghỉ có phép', 'buổi'],
+    ['đi muộn', 'lần', 'đi muộn hoặc về sớm', 'lần'],
+    ['hỗ trợ', 'học sinh', 'hỗ trợ', 'học sinh'],
+    ['tổng', 'lượt', 'tổng', 'lượt hỗ trợ'],
+    ['trao đổi', 'lượt với phụ huynh', 'trao đổi', 'lượt với phụ huynh và giáo viên'],
+    ['trao đổi', 'lượt', 'trao đổi', 'lượt'],
+    ['báo trong ngày', 'lượt học sinh vắng', 'báo trong ngày', 'lượt học sinh vắng không phép'],
+    ['', 'lượt học sinh vắng', '', 'lượt học sinh vắng không phép báo chậm'],
+    ['vắng không phép', 'buổi sinh hoạt chuyên môn', 'vắng không phép', 'buổi sinh hoạt chuyên môn'],
+    ['', 'buổi sinh hoạt chuyên môn', 'dự', 'buổi sinh hoạt chuyên môn'],
+    ['', 'ý kiến ghi trong biên bản', '', 'ý kiến trong biên bản'],
+    ['tự dự giờ', 'tiết', 'tự dự giờ', 'tiết'],
+    ['dự giờ', 'tiết', 'dự giờ', 'tiết'],
+    ['chia sẻ', 'giáo viên', 'chia sẻ và hỗ trợ', 'giáo viên'],
+    ['góp ý', 'giáo viên', 'góp ý', 'giáo viên'],
+    ['', 'nhiệm vụ chuyên môn', 'từ chối', 'nhiệm vụ chuyên môn'],
+    ['bỏ', 'buổi trực', 'bỏ', 'buổi trực và hoạt động'],
+    ['', 'buổi trực', 'thực hiện', 'buổi trực và hoạt động chung'],
+    ['cảnh quan', 'buổi', 'chăm sóc cảnh quan', 'buổi'],
+    ['', 'thông báo', 'phản hồi đúng hạn', 'thông báo'],
+    // Phần 2, nhân viên
+    ['', 'loại hồ sơ', 'đủ', 'loại hồ sơ và sổ sách'],
+    ['nộp kiểm tra chậm', 'lần', 'nộp kiểm tra hồ sơ chậm', 'lần'],
+    ['nộp kiểm tra', 'lần', 'nộp kiểm tra hồ sơ đúng hạn', 'lần'],
+    ['nộp kiểm tra', 'lỗi', '', 'lỗi hồ sơ đã sửa'],
+    ['thiếu', 'loại nhưng', 'thiếu', 'loại hồ sơ đã bổ sung'],
+    ['', 'việc được giao', 'hoàn thành đúng hạn', 'việc được giao'],
+    ['cập nhật phần mềm', 'lần', 'cập nhật phần mềm đúng hạn', 'lần'],
+    ['', 'lỗi dữ liệu phải nhắc', '', 'lỗi dữ liệu phải nhắc'],
+    ['kiểm tra tài sản', 'lần', 'kiểm tra tài sản', 'lần'],
+    ['', 'hư hỏng được báo', 'xử lý', 'hư hỏng'],
+    ['', 'hư hỏng báo chậm', '', 'hư hỏng báo chậm'],
+    ['', 'hư hỏng', 'báo trong ngày', 'hư hỏng'],
+    ['', 'lượt giáo viên, học sinh', 'phục vụ', 'lượt giáo viên/học sinh/phụ huynh'],
+    ['', 'việc với bộ phận khác', 'phối hợp', 'việc với bộ phận khác'],
+    ['', 'hoạt động chung', 'tham gia', 'hoạt động chung'],
+    ['', 'hoạt động mà không báo', 'bỏ', 'hoạt động không báo'],
+    // Phần 2, quản lý
+    ['ban hành', 'văn bản', 'ban hành đúng hạn', 'văn bản và kế hoạch'],
+    ['', 'văn bản, kế hoạch ban hành chậm', '', 'văn bản và kế hoạch chậm hoặc chưa sát'],
+    ['để', 'tổ chuyên môn', '', 'tổ và bộ phận thực hiện chưa đúng'],
+    ['', 'tổ chuyên môn', '', 'tổ và bộ phận thực hiện đúng'],
+    ['', 'tổ thực hiện đúng', '', 'tổ thực hiện đúng'],
+    ['', 'cuộc kiểm tra', 'hoàn thành', 'cuộc kiểm tra'],
+    ['công khai', 'nội dung', 'công khai đúng hạn', 'nội dung'],
+    ['', 'nội dung công khai chậm', '', 'nội dung công khai chậm'],
+    ['trực, kiểm tra', 'buổi', 'trực và kiểm tra', 'buổi'],
+    ['', 'nguy cơ mất an toàn', 'khắc phục', 'nguy cơ mất an toàn'],
+    ['', 'báo cáo, dữ liệu nộp chậm', '', 'báo cáo và dữ liệu nộp chậm'],
+    ['', 'báo cáo, dữ liệu ngành', 'nộp đúng hạn', 'báo cáo và dữ liệu ngành'],
+    ['', 'kiến nghị', 'trả lời đúng hạn', 'kiến nghị'],
+    ['', 'tin bài', 'đăng', 'tin bài']
+];
+
+function pgvMcNhanGon(phan, i) {
+    let sau = (phan[i + 1] && phan[i + 1].k === 'chu') ? phan[i + 1].t.replace(/^\)\s*/, '').trim() : '';
+    let truoc = (phan[i - 1] && phan[i - 1].k === 'chu') ? phan[i - 1].t.split(/\.\s/).pop().toLowerCase() : '';
+    let n = PGV_MC_NHAN.find(x => truoc.includes(x[0]) && sau.startsWith(x[1]) && !/^[\p{L}]/u.test(sau.slice(x[1].length)));
+    return n ? { truoc: n[2], sau: n[3] } : pgvMcNhanSo(phan, i);
+}
+
+// Nhãn của báo cáo nhập trước V2.11 (vd "1/1 buổi"), chỉ dùng để đọc lại các dòng đó
+const PGV_MC_DON_VI = ['cuộc kiểm tra', 'kế hoạch bài dạy', 'loại hồ sơ', 'hoạt động chung', 'nguy cơ', 'tiết được dự giờ', 'lượt học sinh vắng không phép',
+    'văn bản', 'báo cáo', 'ngày công', 'học sinh', 'giáo viên', 'đồng nghiệp', 'sản phẩm', 'thông báo', 'vướng mắc', 'mục tiêu', 'ý kiến', 'hạn chế', 'phản ánh',
+    'nội dung', 'cải tiến', 'công cụ số', 'việc khó', 'hư hỏng', 'kiến nghị', 'tin bài', 'em tiến bộ', 'tiết', 'buổi', 'tổ', 'lượt', 'lần', 'lớp', 'người'];
+const PGV_MC_TU_KHOA = ['ký sổ', 'dùng thiết bị', 'dự giờ', 'dạy thay', 'tuyên truyền', 'ghi nhận', 'biểu dương', 'nhắc nhở', 'nghỉ có phép', 'đi muộn, về sớm',
+    'chưa bàn giao', 'cảnh quan', 'trao đổi', 'chấm chữa', 'kiểm tra tài sản', 'nộp kiểm tra', 'cập nhật phần mềm', 'phục vụ', 'phối hợp', 'vắng không phép'];
+
+function pgvMcNhanCu(phan, i) {
+    let nhan = pgvMcNhanSo(phan, i);
+    let donVi = PGV_MC_DON_VI.find(d => nhan.sau === d || nhan.sau.startsWith(d + ' ')) || nhan.sau;
+    let cum = (phan[i - 1] && phan[i - 1].k === 'chu') ? phan[i - 1].t.replace(/\(\s*$/, '').split(/[.;:()]/).pop().toLowerCase() : '';
+    let tuKhoa = donVi.includes(' ') ? '' : (PGV_MC_TU_KHOA.find(t => cum.includes(t)) || '');
+    return { truoc: tuKhoa, sau: donVi };
+}
+
+// giaTri[i]: chuỗi, hoặc [số đã làm, tổng số] với ô tỷ lệ. Mọi số 0 đều hiện (0/0 buổi, 0 nguy cơ), chỉ bỏ ô chữ ghi "không"
+function pgvMcGhepNgan(phan, giaTri, layNhan = pgvMcNhanGon) {
+    let kq = [], trong = v => /^(0+|không( có)?)$/i.test(v);
+    phan.forEach((x, i) => {
+        let v = giaTri[i];
+        if (x.k === 'chu' || !v || (x.k === 'tyle' && !v[0])) return;
+        if (x.k === 'ten' && trong(v)) return;
+        if (x.k === 'ten') {
+            let cuoi = kq.length ? kq[kq.length - 1] : '';
+            if (!cuoi) kq.push(v);
+            else kq[kq.length - 1] = cuoi.endsWith(')') ? `${cuoi.slice(0, -1)}; ${v})` : `${cuoi} (${v})`;
+        } else {
+            let nhan = layNhan(phan, i);
+            kq.push([nhan.truoc, x.k === 'tyle' ? v.join('/') : v, nhan.sau].filter(Boolean).join(' '));
+        }
+    });
+    return kq.join(', ') || 'không phát sinh';
+}
+
+// Ngược với pgvMcGhepNgan: tách dòng minh chứng gọn về giá trị từng ô. Trả về null nếu dòng không khớp mô tả
+function pgvMcTachNgan(phan, noiDung) {
+    return pgvMcTachTheoNhan(phan, noiDung, pgvMcNhanGon) || pgvMcTachTheoNhan(phan, noiDung, pgvMcNhanCu);
+}
+
+function pgvMcTachTheoNhan(phan, noiDung, layNhan) {
+    let thoat = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let cum = [], giaTri = []; // mỗi cụm: một ô số (hoặc không có) và các ô chữ đứng sau nó
+    phan.forEach((x, i) => {
+        if (x.k === 'chu') return;
+        if (x.k !== 'ten') cum.push({ o: i, ten: [] });
+        else if (cum.length === 0) cum.push({ o: -1, ten: [i] });
+        else cum[cum.length - 1].ten.push(i);
+    });
+    if (noiDung !== 'không phát sinh') {
+        let mau = cum.map(c => {
+            if (c.o < 0) return '(.+?)??'; // ô chữ đứng đầu ghi "không" thì không có trong báo cáo
+            let nhan = layNhan(phan, c.o), tyLe = phan[c.o].k === 'tyle';
+            let so = '(?:^|, )' + [thoat(nhan.truoc), tyLe ? '(\\d+/\\d+)' : '(\\d+)', thoat(nhan.sau)].filter(Boolean).join(' ') + (c.ten.length ? '(?: \\((.+?)\\))?' : '()');
+            return tyLe ? so : `(?:${so})?`; // báo cáo nhập trước V2.9 không ghi số 0 đứng riêng
+        }).join('');
+        let m = noiDung.match(new RegExp('^' + mau + '$')), n = 1;
+        if (!m) return null;
+        for (let c of cum) {
+            if (c.o >= 0) { let v = m[n++]; giaTri[c.o] = v && phan[c.o].k === 'tyle' ? v.split('/') : v; }
+            let chu = m[n++];
+            if (!chu) continue;
+            let cacChu = c.ten.length === 1 ? [chu] : chu.split('; ');
+            if (cacChu.length !== c.ten.length) return null;
+            c.ten.forEach((i, j) => { giaTri[i] = cacChu[j]; });
+        }
+        if (pgvMcGhepNgan(phan, giaTri, layNhan) !== noiDung) return null;
+    }
+    phan.forEach((x, i) => { if (x.k !== 'chu' && !giaTri[i]) giaTri[i] = x.k === 'tyle' ? ['0', '0'] : (x.k === 'so' ? '0' : 'không'); });
+    return giaTri;
+}
+
+// Mô tả của mức với số liệu đã nhập nằm đúng chỗ như ở cửa sổ nhập. Không tách được số liệu (báo cáo dạng cũ) thì giữ nguyên mô tả
+function pgvMcMoTaDaDien(dong, moTa, mc) {
+    let dau = (moTa.match(/^[^(:]{1,25}\([^)]*\)\s*:\s*/) || [''])[0], phan = pgvMcTachMoTa(moTa.slice(dau.length));
+    let cacO = phan.map((x, i) => x.k === 'chu' ? -1 : i).filter(i => i >= 0), giaTri = null;
+    if (laTieuChiDem(dong)) {
+        let cacChu = cacO.length === 1 ? [mc.noiDung] : mc.noiDung.split('; ');
+        if (cacO.length && cacChu.length === cacO.length) { giaTri = []; cacO.forEach((i, j) => { giaTri[i] = cacChu[j]; }); }
+    } else if (cacO.length && mc.gon) giaTri = pgvMcTachNgan(phan, mc.noiDung);
+    if (!giaTri) return pgvEscNV(moTa);
+    let dam = v => `<b>${pgvEscNV(v)}</b>`;
+    return pgvEscNV(dau) + phan.map((x, i) => {
+        if (x.k === 'chu') return pgvEscNV(x.t);
+        if (x.k === 'tyle') return dam(giaTri[i][0]) + '/' + dam(giaTri[i][1]);
+        let trongNgoac = x.k === 'ten' && x.goiY !== 'ghi rõ' && !(i > 0 && phan[i - 1].t === ', ');
+        return trongNgoac ? `(${dam(giaTri[i])})` : dam(giaTri[i]);
+    }).join('');
+}
+
+function pgvMcVeODien(moTa, giaTriCu) {
+    let vung = document.getElementById('mcVungDien');
+    let phan = pgvMcTachMoTa(moTa);
+    _phanMoTaDangDien = phan.some(x => x.k !== 'chu') ? phan : [];
+    if (!vung) { _phanMoTaDangDien = []; return false; }
+    let oSo = (i, j, v) => `<input type="text" class="o-so" inputmode="numeric" maxlength="5" data-i="${i}" data-j="${j}" value="${pgvEscNV(v || '')}" oninput="this.value=this.value.replace(/[^0-9]/g,'');anCanhBaoModalMinhChung()">`;
+    vung.innerHTML = _phanMoTaDangDien.map((x, i) => {
+        let v = giaTriCu[i];
+        if (x.k === 'chu') return pgvEscNV(x.t);
+        if (x.k === 'tyle') return oSo(i, 0, v && v[0]) + ' / ' + oSo(i, 1, v && v[1]);
+        if (x.k === 'so') return oSo(i, '', v);
+        return `<input type="text" class="o-chu" maxlength="150" data-i="${i}" data-j="" placeholder="${pgvEscNV(x.goiY)}" title="${pgvEscNV(x.goiY)}" value="${pgvEscNV(v || '')}" oninput="anCanhBaoModalMinhChung()">`;
+    }).join('');
+    vung.style.display = _phanMoTaDangDien.length ? 'block' : 'none';
+    return _phanMoTaDangDien.length > 0;
+}
+
+const PGV_MC_TRONG = /^(0*|không( có)?)$/i; // ô để trống, ghi 0 hoặc "không"
+
+function pgvMcLaMucCaoNhat(dong, moTaMuc) {
+    return !!moTaMuc && !laTieuChiDem(dong) && moTaMuc === layMucTieuMucDiemCuaDong(dong, '', 'max');
+}
+
+// Vị trí các ô được ghi 0 ở mức cao nhất: cụm chứa ô đó có chữ "nếu có".
+// Mỗi cụm gồm một ô số và phần chữ sau nó trong cùng câu; hai ô số nối bằng ", hoặc " thuộc cùng một cụm
+function pgvMcOMien(phan) {
+    let mien = new Set(), cum = { o: [], coSo: false, chu: '' };
+    let dong = () => { if (/nếu có/i.test(cum.chu)) cum.o.forEach(i => mien.add(i)); cum = { o: [], coSo: false, chu: '' }; };
+    phan.forEach((x, i) => {
+        if (x.k === 'chu') {
+            x.t.split(/\.\s/).forEach((t, n) => { if (n > 0) dong(); cum.chu += t; });
+            return;
+        }
+        if (x.k !== 'ten') {
+            if (cum.coSo && !/, hoặc /.test(cum.chu)) dong();
+            cum.coSo = true;
+        } else cum.chu += ' ' + x.goiY;
+        cum.o.push(i);
+    });
+    dong();
+    return mien;
+}
+
+// Đọc và kiểm tra các ô điền. Trả về { loi } hoặc { giaTri, ngan }
+function pgvMcDocODien() {
+    let phan = _phanMoTaDangDien, giaTri = [], soThieu = 0, loi = '';
+    let cacO = document.querySelectorAll('#mcVungDien input');
+    cacO.forEach(o => {
+        let v = o.value.replace(/[【】\[\]\r\n]+/g, ' ').trim(), i = +o.dataset.i;
+        if (o.dataset.j !== '') { (giaTri[i] = giaTri[i] || [])[+o.dataset.j] = v; } else giaTri[i] = v;
+        if (!v) soThieu++;
+    });
+    phan.forEach((x, i) => {
+        if (x.k !== 'tyle') return;
+        let a = giaTri[i][0], b = giaTri[i][1];
+        if (a && b && +a > +b) loi = `Số đã làm (${a}) lớn hơn tổng số (${b}).`;
+    });
+    let demTonTai = laTieuChiDem(_dongDangNhapMinhChung);
+    let mucCaoNhat = pgvMcLaMucCaoNhat(_dongDangNhapMinhChung, layMucTieuMucDiemCuaDong(_dongDangNhapMinhChung, _dongDangNhapMinhChung.querySelector('.chonKq').value.trim(), _cheDoModalMinhChung));
+    if (demTonTai && giaTri.some(v => typeof v === 'string' && /^(0*|không( có)?)$/i.test(v))) {
+        loi = 'Hãy kể tên đủ các tồn tại, hoặc chọn lại số tồn tại cho đúng.';
+        cacO.forEach(o => o.classList.toggle('o-thieu', /^(0*|không( có)?)$/i.test(o.value.trim())));
+    } else if (!loi && soThieu > 0) {
+        loi = `Còn ${soThieu} ô chưa điền, hãy cập nhật. ` + (mucCaoNhat ? 'Ở mức cao nhất chỉ chỗ có chữ "nếu có" mới được ghi 0.' : 'Nếu không phát sinh thì ghi 0 hoặc "không".');
+        cacO.forEach(o => o.classList.toggle('o-thieu', o.value.trim() === ''));
+    } else if (!loi && mucCaoNhat) {
+        let mien = pgvMcOMien(phan), oKhong = [...cacO].filter(o => !mien.has(+o.dataset.i) && PGV_MC_TRONG.test(o.value.trim()));
+        if (oKhong.length > 0) {
+            loi = 'Mức cao nhất không nhận giá trị 0. Hãy điền số liệu đã làm được hoặc chọn mức thấp hơn.';
+            cacO.forEach(o => o.classList.toggle('o-thieu', oKhong.includes(o)));
+        }
+    }
+    return loi ? { loi: loi } : { giaTri: giaTri, ngan: demTonTai ? giaTri.filter(Boolean).join('; ') : pgvMcGhepNgan(phan, giaTri) };
+}
+
+// Mức cao nhất mà số liệu dạng a/b chưa đạt tỷ lệ ghi trong mô tả (không ghi tỷ lệ thì phải đủ 100%). Trả về câu nhắc hoặc ''
+function pgvMcNhacTyLe(dong, moTaMuc, cacTyLe) {
+    if (!moTaMuc || moTaMuc !== layMucTieuMucDiemCuaDong(dong, '', 'max')) return '';
+    let phan = pgvMcTachMoTa(moTaMuc), thieu = [], thuTu = 0;
+    if (phan.filter(x => x.k === 'tyle').length !== cacTyLe.length) return '';
+    phan.forEach((x, i) => {
+        if (x.k !== 'tyle') return;
+        let a = +cacTyLe[thuTu][0], b = +cacTyLe[thuTu][1];
+        thuTu++;
+        let sau = (phan[i + 1] && phan[i + 1].k === 'chu') ? phan[i + 1].t.split('. ')[0] : '';
+        let m = sau.match(/(\d+)\s*%/), nguong = m ? +m[1] : 100;
+        if (b > 0 && a * 100 < nguong * b) thieu.push(`${a}/${b} ${pgvMcNhanSo(phan, i).sau} (cần ${nguong}%)`);
+    });
+    return thieu.join(', ');
+}
+
+// Đối chiếu dòng minh chứng với các ô số của mô tả. Trả về danh sách a/b, hoặc null nếu dòng thiếu số liệu (vd gõ tự do từ bản cũ)
+// camSo0: mức cao nhất, ô không ghi "nếu có" mà bằng 0 cũng coi là thiếu
+function pgvMcDocSoLieu(moTaMuc, noiDung, gon, camSo0) {
+    if (!gon) return pgvMcDocTheoNhan(moTaMuc, noiDung, gon, camSo0, pgvMcNhanSo);
+    return pgvMcDocTheoNhan(moTaMuc, noiDung, gon, camSo0, pgvMcNhanGon) || pgvMcDocTheoNhan(moTaMuc, noiDung, gon, camSo0, pgvMcNhanCu);
+}
+
+function pgvMcDocTheoNhan(moTaMuc, noiDung, gon, camSo0, layNhan) {
+    let s = noiDung, truoc, tyLe = [], phan = pgvMcTachMoTa(moTaMuc);
+    do { truoc = s; s = s.replace(/\([^()]*\)/g, ''); } while (s !== truoc); // phần tên trong ngoặc có thể chứa ngày tháng
+    let mien = pgvMcOMien(phan);
+    let thoat = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (let i = 0; i < phan.length; i++) {
+        let batSo = camSo0 && !mien.has(i);
+        if (phan[i].k !== 'tyle' && phan[i].k !== 'so') continue;
+        let nhan = layNhan(phan, i);
+        if (gon && phan[i].k === 'so' && !batSo) { // báo cáo nhập trước V2.9 không có số 0 nên không bắt buộc, chỉ bỏ qua số 0 đứng đúng chỗ
+            s = s.replace(new RegExp('^[,\\s]*' + [thoat(nhan.truoc), '0+', thoat(nhan.sau)].filter(Boolean).join(' ') + '(?=\\s*(,|$))'), '');
+            continue;
+        }
+        let m = s.match(new RegExp([thoat(nhan.truoc), phan[i].k === 'tyle' ? '(\\d+)/(\\d+)' : '(\\d+)', thoat(nhan.sau)].filter(Boolean).join(' ')));
+        if (!m || (batSo && (+m[1] === 0 || (phan[i].k === 'tyle' && +m[2] === 0)))) return null;
+        if (phan[i].k === 'tyle') tyLe.push([m[1], m[2]]);
+        s = s.slice(m.index + m[0].length);
+    }
+    return tyLe;
+}
+
+// Soát trước khi nộp: tiêu chí còn chỗ trống chưa điền, và tiêu chí ở mức cao nhất có số liệu chưa đủ
+function pgvMcSoatTruocKhiNop() {
+    let oBcao = document.getElementById('nhapBcao');
+    let cacDong = ((oBcao && oBcao.value) || '').split(/\r?\n/), thieu = [], nhac = [];
+    document.querySelectorAll('#bangNviec tbody tr.dongNv').forEach(tr => {
+        let oDiem = tr.querySelector('.chonKq'), diem = oDiem ? oDiem.value.trim() : '';
+        if (diem === '') return;
+        let moTa = layMucTieuMucDiemCuaDong(tr, diem);
+        if (!pgvMcTachMoTa(moTa).some(x => x.k !== 'chu')) return;
+        let ten = pgvMcTenTieuChi(tr), mc = pgvMcTimDong(cacDong, tr);
+        let tyLe = mc ? pgvMcDocSoLieu(moTa, mc.noiDung, mc.gon, pgvMcLaMucCaoNhat(tr, moTa)) : null;
+        if (!tyLe || mc.noiDung === '' || Math.abs(mc.diem - parseFloat(diem.replace(/,/g, '.'))) > 1e-6) { thieu.push({ tr: tr, diem: diem, ten: ten }); return; }
+        let cau = pgvMcNhacTyLe(tr, moTa, tyLe);
+        if (cau) nhac.push(`- ${ten}: ${cau}`);
+    });
+    return { thieu: thieu, nhac: nhac };
+}
+
+function pgvMcTenTieuChi(dong) {
+    let o = dong.querySelector('.nhapNdung');
+    return o ? o.value.replace(/[\r\n]+/g, ' ').trim() : '';
+}
+
+// Tên ngắn: cắt ở dấu phẩy, hai chấm, "&" hoặc "và" đầu tiên mà phần trước có từ 3 từ trở lên
+function pgvMcRutTen(ten) {
+    let mau = /\s*(?:[,:&]|\svà\s)\s*/g, m;
+    while ((m = mau.exec(ten)) !== null) {
+        if (ten.slice(0, m.index).split(/\s+/).length >= 3) return ten.slice(0, m.index);
+    }
+    return ten;
+}
+
+// Các tên có thể đứng đầu dòng báo cáo của tiêu chí. Tên ngắn trùng với tiêu chí khác thì chỉ dùng tên đầy đủ
+function pgvMcCacTen(dong) {
+    let ten = pgvMcTenTieuChi(dong), ngan = pgvMcRutTen(ten);
+    if (ten === '' || ngan === ten) return ten === '' ? [] : [ten];
+    let trung = [...document.querySelectorAll('#bangNviec tbody tr.dongNv')].some(tr => tr !== dong && pgvMcRutTen(pgvMcTenTieuChi(tr)) === ngan);
+    return trung ? [ten] : [ngan, ten];
+}
+
+// Tìm dòng minh chứng của một tiêu chí trong ô báo cáo. Dạng hiện nay: "Tên ngắn (Khá 8/12): số liệu".
+// Vẫn nhận hai dạng cũ: "Tên (Khá, 8/12 điểm) => 【...】" và "Tên (12 điểm - Mục tiêu: ...) => 【MINH CHỨNG: ...】"
+function pgvMcTimDong(cacDong, dong) {
+    let cacTen = pgvMcCacTen(dong);
+    for (let i = 0; i < cacDong.length; i++) {
+        let m = cacDong[i].match(/^\s*(\d+)\.\s+(.*)$/);
+        let ten = m ? cacTen.find(t => m[2].startsWith(t + ' (')) : null;
+        if (!ten) continue;
+        let sau = m[2].slice(ten.length + 1);
+        let kq = { viTri: i, stt: m[1] }, so = v => parseFloat(v.replace(/,/g, '.'));
+        let moi = sau.match(/^\((?:[^()\d]*\s)?([\d.,]+)(?:\/[\d.,]+)?\): (.*)$/);
+        if (moi) return Object.assign(kq, { gon: true, diem: so(moi[1]), noiDung: moi[2].trim() });
+        let d = sau.match(/^\((?:[^(),]*,\s+)?([\d.,]+)(?:\/[\d.,]+)? điểm/);
+        let k = sau.lastIndexOf('=> 【');
+        if (!d || k < 0) continue;
+        return Object.assign(kq, { gon: false, diem: so(d[1]), noiDung: sau.slice(k + 4).replace(/】\s*$/, '').replace(/^(MINH CHỨNG|LÝ DO):\s*/, '').trim() });
+    }
+    return null;
+}
+
+function pgvMcTenMuc(moTaMuc) {
+    let m = String(moTaMuc || '').match(/^([^(:,]{1,25}?)\s*[(:]/);
+    return m ? m[1].trim() : '';
+}
+
+// Hiện nhãn mức điểm và minh chứng ngắn ngay dưới tên tiêu chí; bấm vào để đọc mô tả của mức kèm số liệu đã nhập
+function pgvMcVeNhanMuc() {
+    let oBcao = document.getElementById('nhapBcao');
+    if (!oBcao) return;
+    let cacDong = (oBcao.value || '').split(/\r?\n/);
+    document.querySelectorAll('#bangNviec tbody tr.dongNv').forEach(tr => {
+        let oTen = tr.querySelector('.nhapNdung'), oDiem = tr.querySelector('.chonKq');
+        if (!oTen || !oDiem) return;
+        let diem = oDiem.value.trim(), so = parseFloat(diem.replace(/,/g, '.'));
+        let mc = isNaN(so) ? null : pgvMcTimDong(cacDong, tr);
+        if (mc && Math.abs(mc.diem - so) > 1e-6) mc = null; // đang đổi điểm, chưa xác nhận minh chứng mới
+        let khung = tr.querySelector('.pgv-mc-dong');
+        if (!mc) { if (khung) khung.remove(); return; }
+        let moTa = layMucTieuMucDiemCuaDong(tr, diem), max = tr.querySelector('.nhapDiemMax');
+        let cacTenMuc = [...tr.querySelectorAll('.khung-danh-sach .muc-chon')].slice(1).map(x => pgvMcTenMuc(x.textContent.replace(/^\s*[-•*]\s*/, '')));
+        cacTenMuc = [...new Set(cacTenMuc)]; // tiêu chí đếm có hai lựa chọn cùng mức Tốt
+        let hang = cacTenMuc.indexOf(pgvMcTenMuc(moTa));
+        let mau = hang === 0 ? '#198754' : (hang === cacTenMuc.length - 1 ? '#b02a37' : (hang === 1 ? '#0a6fb8' : '#b35c00'));
+        let khoa = [diem, mc.noiDung, moTa].join('|');
+        if (khung && khung.getAttribute('data-khoa') === khoa) return;
+        if (!khung) {
+            khung = document.createElement('details');
+            khung.className = 'pgv-mc-dong';
+            oTen.insertAdjacentElement('afterend', khung);
+        }
+        khung.setAttribute('data-khoa', khoa);
+        let nhan = laTieuChiDem(tr) ? `${pgvMcTenMuc(moTa)}: ${diem} tồn tại` : `${pgvMcTenMuc(moTa)} ${diem}${max && max.value.trim() ? '/' + max.value.trim() : ''}`.trim();
+        khung.innerHTML = `<summary><span class="muc" style="background:${mau}">${pgvEscNV(nhan)}</span> ${pgvEscNV(mc.noiDung)}</summary><div class="mo-ta">${pgvMcMoTaDaDien(tr, moTa, mc)}</div>`;
+    });
 }
 
 function moModalMinhChung(dongHienTai, giaTriDiem, giaTriTruocDo = "", cheDo = "max") {
@@ -2148,6 +2729,12 @@ function moModalMinhChung(dongHienTai, giaTriDiem, giaTriTruocDo = "", cheDo = "
         txtEl.placeholder = 'Hãy cho biết lý do lựa chọn mức điểm này';
         if (ghiChuEl) ghiChuEl.innerText = 'Lý do sẽ tự động gán trong ô Báo cáo tóm tắt.';
         if (canhBaoTextEl) canhBaoTextEl.innerText = 'Vui lòng nhập lý do trước khi xác nhận.';
+    } else if (cheDo === 'giua') {
+        if (tieuDeEl) tieuDeEl.innerHTML = '<i class="bi bi-pencil-square me-1"></i> Nhập minh chứng cho mức điểm đã chọn';
+        if (nhanEl) nhanEl.innerHTML = 'Nội dung minh chứng <span class="text-danger">*</span>';
+        txtEl.placeholder = 'Hãy viết nội dung đã làm được theo mô tả của mức này';
+        if (canhBaoTextEl) canhBaoTextEl.innerText = 'Vui lòng nhập nội dung minh chứng trước khi xác nhận.';
+        if (ghiChuEl) ghiChuEl.innerText = 'Minh chứng sẽ tự động gán trong ô Báo cáo tóm tắt.';
     } else {
         if (tieuDeEl) tieuDeEl.innerHTML = '<i class="bi bi-award-fill me-1"></i> Nhập minh chứng đạt điểm tối đa';
         if (nhanEl) nhanEl.innerHTML = 'Nội dung minh chứng <span class="text-danger">*</span>';
@@ -2156,34 +2743,55 @@ function moModalMinhChung(dongHienTai, giaTriDiem, giaTriTruocDo = "", cheDo = "
         if (canhBaoTextEl) canhBaoTextEl.innerText = 'Vui lòng nhập nội dung minh chứng trước khi xác nhận.';
     }
 
+    let demTonTai = laTieuChiDem(dongHienTai);
+    if (demTonTai && tieuDeEl) tieuDeEl.innerHTML = '<i class="bi bi-pencil-square me-1"></i> Kể tên các tồn tại, hạn chế';
+
     let stt = dongHienTai.querySelector('.oStt') ? dongHienTai.querySelector('.oStt').innerText.trim() : "";
     let nd = dongHienTai.querySelector('.nhapNdung') ? dongHienTai.querySelector('.nhapNdung').value.trim() : "";
     let dMax = dongHienTai.querySelector('.nhapDiemMax') ? dongHienTai.querySelector('.nhapDiemMax').value.trim() : giaTriDiem;
 
     let mucTieuModal = layMucTieuMucDiemCuaDong(dongHienTai, giaTriDiem, cheDo);
+    let giaTriCu = [];
+    try {
+        let luu = JSON.parse(dongHienTai.getAttribute('data-minh-chung-o') || 'null');
+        if (luu && luu.moTa === mucTieuModal) giaTriCu = luu.giaTri;
+    } catch (e) { giaTriCu = []; }
+    // Lấy lại minh chứng đã ghi trong ô báo cáo, kể cả sau khi tải lại trang
+    let dongCu = pgvMcTimDong((oBcao.value || "").split(/\r?\n/), dongHienTai);
+    let minhChungCu = (dongCu && Math.abs(dongCu.diem - parseFloat(String(giaTriDiem).replace(/,/g, '.'))) < 1e-6) ? dongCu.noiDung : "";
+    // Bỏ phần "Tốt (10 - 12 điểm):" ở đầu, chỉ vẽ ô điền trong phần mô tả
+    let moTaDien = mucTieuModal.replace(/^[^(:]{1,25}\([^)]*\)\s*:\s*/, '');
+    if (giaTriCu.length === 0 && minhChungCu && dongCu.gon && !laTieuChiDem(dongHienTai)) giaTriCu = pgvMcTachNgan(pgvMcTachMoTa(moTaDien), minhChungCu) || [];
+    let coODien = pgvMcVeODien(moTaDien, giaTriCu);
+    txtEl.style.display = coODien ? 'none' : '';
+    if (coODien && nhanEl) nhanEl.innerHTML = 'Điền vào các ô trống trong mô tả <span class="text-danger">*</span>';
+
     if (infoEl) {
         let nhanStt = stt ? `<span class="badge bg-primary me-1">TT ${stt}</span>` : "";
-        let htmlMucTieu = mucTieuModal ? `<div class="mt-2 text-danger fw-bold" style="font-size: 14.5px; line-height: 1.45;"><strong>Mục tiêu yêu cầu:</strong> ${mucTieuModal.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>` : "";
-        infoEl.innerHTML = `${nhanStt}<strong>Điểm đạt: ${giaTriDiem}${dMax ? '/' + dMax : ''}</strong><div class="mt-1">${nd.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>${htmlMucTieu}`;
+        let htmlMucTieu = (mucTieuModal && !coODien) ? `<div class="mt-2 text-danger fw-bold" style="font-size: 14.5px; line-height: 1.45;"><strong>Mục tiêu yêu cầu:</strong> ${mucTieuModal.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>` : "";
+        infoEl.innerHTML = `${nhanStt}<strong>${demTonTai ? 'Số tồn tại: ' + giaTriDiem : 'Mức điểm tự nhận/tổng điểm: ' + giaTriDiem + (dMax ? '/' + dMax : '')}</strong><div class="mt-1">${nd.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>${htmlMucTieu}`;
     }
 
-    let modeCu = dongHienTai.getAttribute('data-minh-chung-mode') || "";
-    let minhChungCu = (modeCu === cheDo) ? (dongHienTai.getAttribute('data-minh-chung') || "") : "";
     txtEl.value = minhChungCu;
+    if (coODien && minhChungCu && giaTriCu.length === 0 && ghiChuEl) ghiChuEl.innerText = 'Đang ghi: ' + minhChungCu;
     anCanhBaoModalMinhChung();
 
     modal.style.display = 'flex';
     setTimeout(() => {
+        let oDau = coODien ? document.querySelector('#mcVungDien input') : null;
+        if (oDau) { oDau.focus(); return; }
         txtEl.focus();
         txtEl.setSelectionRange(txtEl.value.length, txtEl.value.length);
     }, 50);
 }
 
 function anCanhBaoModalMinhChung() {
+    _daNhacTyLe = false;
     let cbEl = document.getElementById('mcCanhBaoLoi');
     let txtEl = document.getElementById('txtMinhChungModal');
     if (cbEl) cbEl.style.display = 'none';
     if (txtEl) txtEl.classList.remove('border-danger');
+    document.querySelectorAll('#mcVungDien .o-thieu').forEach(o => o.classList.remove('o-thieu'));
 }
 
 function dongModalMinhChung(daXacNhan = false) {
@@ -2243,7 +2851,12 @@ function xoaMinhChungCuaDong(dongHienTai) {
         let cacDong = noiDungHienTai.split(/\r?\n/);
         let daXoa = false;
 
-        let cacDongSauKhiXoa = cacDong.filter(dong => {
+        let dongTim = pgvMcTimDong(cacDong, dongHienTai);
+        let cacDongSauKhiXoa = cacDong.filter((dong, viTri) => {
+            if (dongTim && viTri === dongTim.viTri) {
+                daXoa = true;
+                return false;
+            }
             let m = dong.match(/^\s*(\d+)\.\s+(.*)$/);
             if (m) {
                 let phanNoiDung = m[2].trim();
@@ -2279,6 +2892,7 @@ function xoaMinhChungCuaDong(dongHienTai) {
     dongHienTai.removeAttribute('data-minh-chung');
     dongHienTai.removeAttribute('data-minh-chung-dong');
     dongHienTai.removeAttribute('data-minh-chung-mode');
+    dongHienTai.removeAttribute('data-minh-chung-o');
 }
 
 window._snapshotBcaoBaoVe = window._snapshotBcaoBaoVe || "";
@@ -2322,7 +2936,14 @@ function layCacDongMinhChungBaoVe(noiDung) {
         if (d && d.trim() !== "") tapDongDaLuu.add(d.trim());
     });
 
-    return noiDung.split(/\r?\n/).filter(dong => {
+    let cacDong = noiDung.split(/\r?\n/), viTriGon = new Set();
+    document.querySelectorAll('#bangNviec tbody tr.dongNv').forEach(tr => {
+        let t = pgvMcTimDong(cacDong, tr);
+        if (t) viTriGon.add(t.viTri);
+    });
+
+    return cacDong.filter((dong, viTri) => {
+        if (viTriGon.has(viTri)) return true;
         let m = dong.match(/^\s*(\d+)\.\s+(.*)$/);
         if (!m) return false;
         let phanSau = m[2].trim();
@@ -2372,6 +2993,7 @@ function datGiaTriBaoCaoAnToan(oBcao, giaTriMoi) {
         oBcao.value = giaTriMoi;
     }
     window._snapshotBcaoBaoVe = giaTriMoi;
+    pgvMcVeNhanMuc();
     if (document.activeElement === oBcao) {
         moRongBcaoNoi(oBcao);
     }
@@ -2385,7 +3007,27 @@ function xacNhanMinhChung() {
         return;
     }
 
-    let noiDungMc = txtEl.value.replace(/[\r\n]+/g, ' ').trim();
+    let odien = _phanMoTaDangDien.length ? pgvMcDocODien() : null;
+    if (odien && odien.loi) {
+        let cbEl = document.getElementById('mcCanhBaoLoi'), cbText = document.getElementById('mcCanhBaoText');
+        if (cbText) cbText.innerText = odien.loi;
+        if (cbEl) cbEl.style.display = 'block';
+        return;
+    }
+    if (odien && !_daNhacTyLe) {
+        let dongDien = _dongDangNhapMinhChung;
+        let moTaDien = layMucTieuMucDiemCuaDong(dongDien, dongDien.querySelector('.chonKq').value.trim(), _cheDoModalMinhChung);
+        let cau = pgvMcNhacTyLe(dongDien, moTaDien, odien.giaTri.filter(Array.isArray));
+        if (cau) {
+            let cbEl = document.getElementById('mcCanhBaoLoi'), cbText = document.getElementById('mcCanhBaoText');
+            if (cbText) cbText.innerText = `Số liệu chưa đủ để đạt mức này: ${cau}. Hãy sửa số liệu hoặc chọn mức thấp hơn. Nếu vẫn giữ mức này, bấm Xác nhận lần nữa.`;
+            if (cbEl) cbEl.style.display = 'block';
+            _daNhacTyLe = true;
+            return;
+        }
+    }
+
+    let noiDungMc = odien ? odien.ngan : txtEl.value.replace(/[\r\n]+/g, ' ').trim();
     if (!noiDungMc) {
         let cbEl = document.getElementById('mcCanhBaoLoi');
         if (cbEl) cbEl.style.display = 'block';
@@ -2394,17 +3036,13 @@ function xacNhanMinhChung() {
         return;
     }
 
-    let tenTieuChi = _dongDangNhapMinhChung.querySelector('.nhapNdung') ? _dongDangNhapMinhChung.querySelector('.nhapNdung').value.replace(/[\r\n]+/g, ' ').trim() : "";
     let diemDat = _dongDangNhapMinhChung.querySelector('.chonKq') ? _dongDangNhapMinhChung.querySelector('.chonKq').value.trim() : "";
-    let mucTieuYc = layMucTieuMucDiemCuaDong(_dongDangNhapMinhChung, diemDat, _cheDoModalMinhChung);
-    let moTaMucTieu = mucTieuYc !== "" ? ` - Mục tiêu: ${mucTieuYc}` : "";
-    let nhanNoiBat = (_cheDoModalMinhChung === 'min') ? 'LÝ DO' : 'MINH CHỨNG';
-    let phanTieuDe = tenTieuChi !== ""
-        ? `${tenTieuChi}${diemDat !== "" ? ` (${diemDat} điểm${moTaMucTieu})` : (mucTieuYc !== "" ? ` (${mucTieuYc})` : "")}`
-        : (diemDat !== "" ? `(${diemDat} điểm${moTaMucTieu})` : (mucTieuYc !== "" ? `(${mucTieuYc})` : ""));
-    let dongDinhDang = phanTieuDe !== ""
-        ? `${phanTieuDe} => 【${nhanNoiBat}: ${noiDungMc}】`
-        : `【${nhanNoiBat}: ${noiDungMc}】`;
+    let oMax = _dongDangNhapMinhChung.querySelector('.nhapDiemMax');
+    let diemToiDa = oMax ? oMax.value.trim() : "";
+    let moTaMuc = layMucTieuMucDiemCuaDong(_dongDangNhapMinhChung, diemDat, _cheDoModalMinhChung);
+    let tenMuc = pgvMcTenMuc(moTaMuc);
+    // Dạng gọn "Tên ngắn (Khá 8/12): số liệu". Mô tả đầy đủ đã lưu ở cột Điểm đánh giá nên không chép lại. Đổi dạng này phải sửa cùng lúc pgvMcTimDong
+    let dongDinhDang = `${pgvMcCacTen(_dongDangNhapMinhChung)[0] || ''} (${tenMuc ? tenMuc + ' ' : ''}${diemDat}${diemToiDa ? '/' + diemToiDa : ''}): ${noiDungMc}`.trim();
 
     let mcCu = _dongDangNhapMinhChung.getAttribute('data-minh-chung') || "";
     let mcDongCu = _dongDangNhapMinhChung.getAttribute('data-minh-chung-dong') || "";
@@ -2420,6 +3058,15 @@ function xacNhanMinhChung() {
                 daCapNhatTaiCho = true;
                 break;
             }
+        }
+    }
+
+    if (!daCapNhatTaiCho) {
+        // Sau khi tải lại trang không còn thuộc tính tạm: tìm theo tên tiêu chí để không sinh dòng trùng
+        let dongCu = pgvMcTimDong(cacDong, _dongDangNhapMinhChung);
+        if (dongCu) {
+            cacDong[dongCu.viTri] = `${dongCu.stt}. ${dongDinhDang}`;
+            daCapNhatTaiCho = true;
         }
     }
 
@@ -2442,6 +3089,7 @@ function xacNhanMinhChung() {
     _dongDangNhapMinhChung.setAttribute('data-minh-chung', noiDungMc);
     _dongDangNhapMinhChung.setAttribute('data-minh-chung-dong', dongDinhDang);
     _dongDangNhapMinhChung.setAttribute('data-minh-chung-mode', _cheDoModalMinhChung);
+    if (odien) _dongDangNhapMinhChung.setAttribute('data-minh-chung-o', JSON.stringify({ moTa: moTaMuc, giaTri: odien.giaTri }));
     datGiaTriBaoCaoAnToan(oBcao, cacDong.join('\n'));
 
     if (typeof mokBcao === 'function') mokBcao();
@@ -2503,7 +3151,7 @@ function addNv() {
             <td class="align-middle"><input type="text" class="form-control form-control-sm text-center nhapTgGiao" placeholder="dd/mm/yyyy"></td>
             <td class="align-middle"><input type="text" class="form-control form-control-sm text-center nhapTdo"></td>
             <td class="align-middle"><input type="text" class="form-control form-control-sm text-center nhapTgHt" placeholder="dd/mm/yyyy" onclick="ganNgayMacDinh(this)" oninput="tuDongDinhDangNgay(this)"></td>
-            <td class="align-middle"><input type="text" class="form-control form-control-sm text-center chonKq" data-config="" placeholder="-- Chọn hoặc nhập giá trị --" onfocus="this.setAttribute('data-val-truoc', this.value)" oninput="xuLyNhapDiem(this)" onblur="xuLyBlurNhapDiem(this)" onkeydown="xuLyKeydownDiem(event, this)"></td>
+            <td class="align-middle"><input type="text" class="form-control form-control-sm text-center chonKq" data-config="" placeholder="Nhập điểm" onfocus="this.setAttribute('data-val-truoc', this.value)" oninput="xuLyNhapDiem(this)" onblur="xuLyBlurNhapDiem(this)" onkeydown="xuLyKeydownDiem(event, this)"></td>
             <td class="text-center align-middle" style="${dspXoa}">${nutx}</td>
         </tr>`;
         tbody.append(defaultRow);
@@ -2615,6 +3263,7 @@ function debounce(func, wait) {
 }
 
 const tinhtTdong = debounce(function() {
+    pgvMcVeNhanMuc();
     const dtc = document.getElementById('nhapDiemThuong'); 
     let dc = dtc ? (parseFloat(dtc.value.replace(/,/g, '.')) || 0) : 0;
     if(dtc) { 
@@ -2650,7 +3299,7 @@ const tinhtTdong = debounce(function() {
                 }
                 
                 let diem = parseFloat(valThuc.replace(/,/g, '.'));
-                if (!isNaN(diem)) tongDiem += diem;
+                if (!isNaN(diem) && !laTieuChiDem(dg)) tongDiem += diem;
                 
                 let j = dg.querySelector('.oColJ')?.value.trim() || "";
                 let k = dg.querySelector('.oColK')?.value.trim() || "";
@@ -2851,6 +3500,7 @@ window.tepdinhkBcao = window.tepdinhkBcao || [];
             Object.defineProperty(oYkien, 'value', {
                 set: function(val) {
                     let chuGoc = String(val || "");
+                    _dtLyDo = null; // hồ sơ vừa được nạp lại
                     let oLanhDao = document.getElementById('oNoiDungYkienLanhDao');
                     let vungNguoiKhac = document.getElementById('hienThiYkienNguoiKhac');
 
