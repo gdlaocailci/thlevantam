@@ -6,7 +6,7 @@
  * Chỉ điền vào màn hình; điểm chỉ được ghi vào dữ liệu khi giáo viên bấm "Lưu kết quả".
  * Máy chủ: action 'chamBaiPDF' (xem ChamBaiPDF.gs).
  * ===================================================================== */
-const CB = { d: null, mon: '', dong: [], doan: [], ctx: null, dung: false, nen: '', bu: [], dangChay: null };
+const CB = { d: null, mon: '', dong: [], doan: [], ctx: null, dung: false, nen: '', bu: [], dangChay: null, choDen: 0 };
 
 /* ---- Khớp tên học sinh (bỏ dấu, không phân biệt hoa thường, chịu sai lệch chính tả nhỏ) ---- */
 const cbBoDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd')
@@ -36,7 +36,7 @@ function cbKhop(ten, ds) {
   return caoNhat >= 0.85 && caoNhat - nhi >= 0.05 ? tot : -1;
 }
 
-/** Tên AI đọc chưa khớp chắc chắn: tìm trong các em CHƯA có bài một tên gần giống nhất (≥ 0,75, hơn hẳn tên thứ hai).
+/** Tên AI đọc chưa khớp chắc chắn: tìm trong các em CHƯA có bài một tên gần giống nhất (≥ 0,65, hơn hẳn tên thứ hai).
  *  Dùng để gợi ý (dòng vẫn tô vàng để giáo viên kiểm tra), tránh bài "biến mất" vì AI đọc sai một hai chữ. */
 function cbGoiYTen(ten, ds, conThieu) {
   const t = cbBoDau(ten);
@@ -48,7 +48,7 @@ function cbGoiYTen(ten, ds, conThieu) {
     const s = cbDoGiong(n.split(' ').pop(), t.split(' ').pop()) < 0.5 ? 0 : Math.max(cbDoGiong(n, t), cbDoGiong(cbSapTu(n), cbSapTu(t)));
     if (s > caoNhat) { nhi = caoNhat; caoNhat = s; tot = i; } else if (s > nhi) nhi = s;
   });
-  return caoNhat >= 0.75 && caoNhat - nhi >= 0.1 ? tot : -1;
+  return caoNhat >= 0.65 && caoNhat - nhi >= 0.1 ? tot : -1;
 }
 
 /* ---- Mã băm tệp (SHA-256) để nhận ra "cùng đáp án / cùng file bài làm" giữa các lần chấm ---- */
@@ -106,20 +106,46 @@ function cbKhoaNutCham(duoc) {
   btn.closest('.cb-act').after(el);
 }
 
-function moChamBai(d) {
-  CB.d = d; CB.dong = [];
-  const mon = state.dm.monKS || state.dm.mon;
-  $('hopNoiDung').innerHTML = `<h3 class="cb-keo" title="Giữ chuột vào đây để kéo hộp chấm bài">📄 Chấm bài từ PDF · Lớp ${esc(d.lop)}</h3>
-    <p class="muted">Tải đáp án và file bài làm của cả lớp (một file là một môn, học sinh được chụp/scan lần lượt, tên ghi trên bài).
+const CB_LOI_BAN_CU = 'Máy chủ đang chạy bản chấm bài cũ nên chưa chấm được. Quản trị dán ChamBaiPDF.gs mới, bấm Lưu, rồi vào Triển khai > Quản lý triển khai > Sửa (bút chì) > Phiên bản: Phiên bản mới > Triển khai.';
+/** Quy tắc chấm của môn (trang tính "Quy tắc chấm"): { chu, ma, link }. Máy chủ đang chạy bản ChamBaiPDF.gs cũ thì trả về null. */
+async function cbLayQuyTac(mon) {
+  let q = null;
+  try { q = await api.post('chamBaiPDF', { cheDo: 'quyTac', mon, idToken: typeof AUTH === 'object' ? AUTH.token : '' }); }
+  catch (e) { if (!/Thiếu file/.test(e.message)) throw e; }
+  return q && q.ban >= CB_BAN_CAN ? q : null;
+}
+async function cbVeQuyTac() {
+  const o = $('cbQuyTac'), mon = $('cbMon').value;
+  o.textContent = 'Đang đọc quy tắc chấm…';
+  let h;
+  try {
+    const q = await cbLayQuyTac(mon);
+    h = !q ? `<b>⛔ ${CB_LOI_BAN_CU}</b>`
+      : `<details><summary>Quy tắc chấm môn ${esc(mon)}${q.chu ? '' : ' (chưa ghi thêm)'}</summary><div class="cb-qt">${esc(q.chu || 'Chấm theo quy tắc có sẵn của phần mềm.')}</div></details>`
+        + (q.link ? `<a href="${esc(q.link)}" target="_blank" rel="noopener">Sửa quy tắc trên trang tính</a>` : '');
+  } catch (e) { h = 'Không đọc được quy tắc chấm: ' + esc(e.message); }
+  if (o.isConnected && $('cbMon').value === mon) o.innerHTML = h;
+}
+
+/** tep: bài lấy sẵn từ tab Bài kiểm tra { ten, mon, moTa, dien, lay() }; bỏ trống thì giáo viên tự chọn tệp.
+ *  dien = false: đợt kiểm tra không có cột điểm trên màn nhập, chỉ xuất Excel. */
+function moChamBai(d, tep = null) {
+  if (CB.ban && $('cbTrangThai')) { $('hopThoai').hidden = false; bao('AI đang chấm một lớp, chờ xong rồi chấm lớp khác.', 'warn'); return; }
+  CB.d = d; CB.dong = []; CB.tep = tep;
+  const mon = tep ? [tep.mon] : state.dm.monKS || state.dm.mon;
+  $('hopNoiDung').innerHTML = `<h3 class="cb-keo" title="Giữ chuột vào đây để kéo hộp chấm bài">${tep ? '🤖 AI chấm' : '📄 Chấm bài từ PDF'} · Lớp ${esc(d.lop)}</h3>
+    <p class="muted">${tep ? 'Bài làm được lấy thẳng từ Drive, bạn chỉ cần chọn đáp án. Giữ trang này mở tới khi chấm xong.' : 'Tải đáp án và file bài làm của cả lớp (một file là một môn, học sinh được chụp/scan lần lượt, tên ghi trên bài).'}
       AI chấm theo đáp án, bạn <b>kiểm tra lại</b> rồi mới điền vào bảng. Chữ viết tay và câu tự luận có thể chấm lệch, nên các dòng độ tin cậy thấp được đánh dấu.</p>
     <div class="cb-form">
       <label>Môn <select id="cbMon">${mon.map(m => `<option>${esc(m)}</option>`).join('')}</select></label>
       <label>Thang điểm của đề <input id="cbThang" type="number" min="1" max="100" step="1" value="10"></label>
       <label>File đáp án / hướng dẫn chấm (PDF hoặc ảnh, tự nén nếu nặng) <input id="cbDapAn" type="file" accept="application/pdf,image/*"></label>
-      <label>File bài làm của cả lớp (PDF, 50–60 trang vẫn được: tự nén và chia nhỏ để chấm) <input id="cbBaiLam" type="file" accept="application/pdf"></label>
+      ${tep ? `<div class="cb-tep">Bài làm: <b>${esc(tep.ten)}</b> <span class="muted">${esc(tep.moTa)}</span></div>`
+        : '<label>File bài làm của cả lớp (PDF, 50–60 trang vẫn được: tự nén và chia nhỏ để chấm) <input id="cbBaiLam" type="file" accept="application/pdf"></label>'}
       <label>Lưu ý khi chấm (không bắt buộc) <textarea id="cbGhiChu" rows="2" maxlength="500" placeholder="VD: câu 5 cho 0,5 điểm nếu đúng cách làm; làm tròn đến 0,5"></textarea></label>
       <label class="cb-ghide"><input type="checkbox" id="cbHaiLuot"${cbDocLS('cbHaiLuot') === true ? ' checked' : ''}> Chấm 2 lượt để đối chiếu (chính xác hơn nhưng tốn gấp đôi lượt AI; không nên bật khi dùng khoá Gemini miễn phí): bài nào hai lượt lệch quá 1 điểm thì tự chấm lượt 3 và lấy điểm ở giữa</label>
-      <label class="cb-ghide"><input type="checkbox" id="cbTayXoa" checked> Trừ điểm tẩy xoá theo mức (thang 10): 3–5 chỗ trừ 0,25; từ 6 chỗ hoặc bài bẩn, khó đọc trừ 0,5; ghi rõ trong ghi chú</label>
+      <label class="cb-ghide"><input type="checkbox" id="cbTayXoa" checked> Trừ điểm trình bày, chữ viết, sạch sẽ toàn bài theo 5 mức: 0; 0,25; 0,5; 0,75; tối đa 1 điểm (thang 10), ghi rõ lý do</label>
+      <div id="cbQuyTac" class="muted"></div>
     </div>
     <div class="cb-act"><button class="btn primary" id="cbCham">🤖 Chấm bài</button><span id="cbTrangThai" class="muted"></span></div>
     <div id="cbKetQua"></div>`;
@@ -127,7 +153,8 @@ function moChamBai(d) {
   cbChoKeo();
   $('cbCham').onclick = chayChamBai;
   $('cbCham').disabled = true; // khoá trong lúc hỏi máy chủ quyền Chấm bài AI
-  cbCoQuyen().then(duoc => { if (CB.d === d) cbKhoaNutCham(duoc); });
+  $('cbMon').onchange = cbVeQuyTac;
+  cbCoQuyen().then(duoc => { if (CB.d !== d) return; cbKhoaNutCham(duoc); if (duoc) cbVeQuyTac(); });
 }
 
 /* ---- Kéo hộp Chấm bài bằng thanh tiêu đề (chuột + cảm ứng) để xem bảng nhập điểm phía sau ----
@@ -164,11 +191,12 @@ function cbChoKeo() {
  * File cả lớp (50–60 trang) gửi một lần dễ quá thời gian 6 phút của Apps Script, bị cắt dở hoặc AI nhầm bài.
  * Nên cắt thành đoạn CB_GAN trang; mỗi đoạn gác thêm CB_GAC trang ở cuối để đọc nốt bài đang dở
  * (bài tối đa CB_GAC+1 trang). Đoạn chỉ chấm bài có tên ở CB_GAN trang đầu; phần gác do đoạn kế tiếp lo. */
-const CB_GAN = 8, CB_GAC = 3, CB_SONG_SONG = 2, CB_THU_LAI = 3;
+const CB_GAN = 8, CB_GAC = 3, CB_SONG_SONG = 4, CB_THU_LAI = 3, CB_CHO_TOI_DA = 6;
+const CB_BAN_CAN = 3; // số bản ChamBaiPDF.gs (CB_BAN) mà trang này cần
 const CB_TOI_DA_BAI_MB = 150, CB_TOI_DA_DA_MB = 30; // giới hạn tệp chọn (trước khi nén)
 const CB_DA_SAU_NEN_MB = 8;                         // đáp án gửi kèm mọi đoạn nên sau nén phải nhỏ
 // Mức chấm: đổi khi đổi quy tắc chấm để biểu điểm/điểm lần trước (lưu ở máy) theo quy tắc cũ không còn được dùng làm mốc
-const CB_MUC_CHAM = 'tung-phan-3';
+const CB_MUC_CHAM = 'trinh-bay-4';
 const CB_LOI_CAT = /bị cắt dở/i; // AI trả lời bị cắt (đoạn nhiều bài): chia đôi đoạn chấm lại, không thử lại nguyên đoạn
 const cbNghi = ms => new Promise(r => setTimeout(r, ms));
 const CB_LOI_DUNG = /quyền|đăng nhập|không hợp lệ|Sai mã|khoá AI|API_KEY|phiên bản|HẾT HẠN MỨC|quota|RESOURCE_EXHAUSTED/i; // lỗi thử lại cũng vô ích
@@ -187,17 +215,34 @@ const CB_BD_TRANG = 20;  // số trang mỗi lần lập bản đồ
 const CB_NHOM_TRANG = 8, CB_NHOM_HS = 4; // mỗi nhóm chấm tối đa 8 trang, 4 em
 async function cbLapBanDo(nguon) {
   const c = CB.ctx, tong = nguon.getPageCount(), trang = new Array(tong).fill(null), canhBao = [];
-  for (let tu = 0; tu < tong; tu += CB_BD_TRANG) {
-    const den = Math.min(tong, tu + CB_BD_TRANG);
-    $('cbTrangThai').textContent = `Đang lập bản đồ trang ${tu + 1}–${den}/${tong} (xác định trang của từng em)…`;
-    const tep = await cbCatDoan(nguon, { tu, den });
-    const r = await cbThuLai(() => api.post('chamBaiPDF', { cheDo: 'banDo', namHoc: c.namHoc, lop: c.lop, mon: CB.mon, dsHocSinh: c.dsTen,
-      baiLam: tep, soTrang: den - tu, uuTienAI: c.ai || '', idToken: typeof AUTH === 'object' ? AUTH.token : '' }), {});
+  let xong = 0;
+  const bao1 = () => { $('cbTrangThai').textContent = `Đang xác định trang của từng em: ${xong}/${tong} trang…`; };
+  const hoi = async so => { // so: các trang cần hỏi (0-based)
+    const r = await cbThuLai(async () => api.post('chamBaiPDF', { cheDo: 'banDo', namHoc: c.namHoc, lop: c.lop, mon: CB.mon, dsHocSinh: c.dsTen,
+      baiLam: await cbCatDoan(nguon, { trang: so }), soTrang: so.length, uuTienAI: c.ai || '', idToken: typeof AUTH === 'object' ? AUTH.token : '' }), {});
     if (r && r.ai && !c.ai) c.ai = r.ai;
-    (r.trang || []).forEach(t => { const i = tu + Number(t.so) - 1; if (i >= tu && i < den && !trang[i]) trang[i] = t; });
     if (r.canhBao) canhBao.push(r.canhBao);
+    return new Map((r.trang || []).map(t => [so[Number(t.so) - 1], t]).filter(([i]) => i !== undefined));
+  };
+  const doan = [];
+  for (let tu = 0; tu < tong; tu += CB_BD_TRANG) doan.push(Array.from({ length: Math.min(tong, tu + CB_BD_TRANG) - tu }, (_, i) => tu + i));
+  bao1();
+  await cbSongSong(doan, async so => { (await hoi(so)).forEach((t, i) => { trang[i] = t; }); xong += so.length; bao1(); });
+  // Trang AI bỏ sót, hoặc bài dài bất thường khi số bài còn ít hơn sĩ số (dễ là hai em bị gộp): hỏi lại riêng các trang đó một lần
+  const bai = cbBaiTheoBanDo(trang), dai = bai.map(b => b.den - b.tu).sort((a, b) => a - b), giua = dai[dai.length >> 1] || 1;
+  const nghi = new Set(trang.map((t, i) => t ? -1 : i).filter(i => i >= 0));
+  if (bai.length < c.dsTen.length) bai.filter(b => b.den - b.tu > giua + 1).forEach(b => { for (let i = b.tu; i < b.den; i++) nghi.add(i); });
+  const can = [...nghi].sort((a, b) => a - b);
+  for (let i = 0; i < can.length; i += CB_BD_TRANG) {
+    $('cbTrangThai').textContent = `Đang kiểm tra lại ${can.length} trang chưa rõ của em nào…`;
+    (await hoi(can.slice(i, i + CB_BD_TRANG))).forEach((t, k) => { if (!trang[k] || t.loai === 'dau_bai') trang[k] = t; });
   }
   return { trang, canhBao };
+}
+/** Chạy fn cho từng phần tử, tối đa CB_SONG_SONG việc một lúc. */
+async function cbSongSong(ds, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(CB_SONG_SONG, ds.length) }, async () => { while (i < ds.length && !CB.dung) await fn(ds[i++]); }));
 }
 /** Bản đồ trang -> danh sách bài [{hoTen, lop, tu, den}] (tu, den: trang 0-based, den không tính). Trang AI bỏ sót coi là trang tiếp. */
 function cbBaiTheoBanDo(trang) {
@@ -221,15 +266,19 @@ function cbXepNhom(bai, nguon) {
   });
   return ds;
 }
-/** Gọi máy chủ, tự thử lại (4s, 12s, 36s) khi quá tải/mạng lỗi; lỗi quyền/hết hạn mức/bị cắt thì dừng ngay. */
+/** Gọi máy chủ, tự thử lại (4s, 12s, 36s) khi quá tải/mạng lỗi; lỗi quyền/hết hạn mức/bị cắt thì dừng ngay.
+ *  Gemini giới hạn theo phút ("TẠM CHỜ AI [n giây]"): mọi phần cùng chờ đủ thời gian Google yêu cầu rồi chạy tiếp, không tính là lỗi. */
 async function cbThuLai(fn, d) {
-  for (let lan = 0; ; lan++) {
+  for (let lan = 0, cho = 0; ; ) {
+    while (CB.choDen > Date.now()) await cbNghi(Math.min(1000, CB.choDen - Date.now()));
     try { return await fn(); }
     catch (e) {
       if (CB_LOI_DUNG.test(e.message)) { CB.dung = true; throw e; }
-      if (CB_LOI_CAT.test(e.message) || lan >= CB_THU_LAI || CB.dung) throw e;
-      d.lanThu = lan + 1; capNhatTienDoCB();
-      await cbNghi(4000 * 3 ** lan);
+      const tam = /TẠM CHỜ AI \[(\d+)/.exec(e.message);
+      if (CB_LOI_CAT.test(e.message) || CB.dung || (tam ? ++cho > CB_CHO_TOI_DA : ++lan > CB_THU_LAI)) throw e;
+      if (tam) CB.choDen = Math.max(CB.choDen, Date.now() + (+tam[1] + 1) * 1000);
+      d.lanThu = lan + cho; capNhatTienDoCB();
+      if (!tam) await cbNghi(4000 * 3 ** (lan - 1));
     }
   }
 }
@@ -266,6 +315,12 @@ function cbGopKetQua(dsDoan) {
     const khoa = cbBoDau(x.hoTenDoc);
     const moi = { ...x, trang: coTrang ? String(d.tu + t) : (x.trang || ''), trangSo: coTrang ? d.tu + t : d.tu + 1, doanK: d.k };
     const cu = khoa ? thay.get(khoa) : null;
+    // Theo bản đồ trang, mỗi mục là một bài ở trang riêng: trùng tên thường do đọc nhầm, giữ cả hai để giáo viên chọn
+    if (d.nhom) {
+      if (cu) { moi.xemLai = cu.xemLai = true; moi.trungTen = true; moi.ghiChu = `Tên đọc được trùng với bài ở trang ${cu.trang}, cần chọn đúng học sinh. ` + (moi.ghiChu || ''); }
+      else if (khoa) thay.set(khoa, moi);
+      kq.push(moi); return;
+    }
     if (cu && (!coTrang || (cu.doanK !== d.k && Math.abs(cu.trangSo - moi.trangSo) <= CB_GAC + 1))) {
       if (!coTrang) return; // thiếu số trang thì chống trùng theo tên như trước
       const diemHai = [cu.diem, moi.diem].map(v => v === null || v === undefined ? '?' : String(v).replace('.', ','));
@@ -338,7 +393,7 @@ const cbNapPdfLib = () => window.PDFLib ? Promise.resolve() : cbPdfLibNap || (cb
 }));
 async function cbCatDoan(nguon, d) {
   const nd = await PDFLib.PDFDocument.create();
-  const idx = Array.from({ length: d.den - d.tu }, (_, i) => d.tu + i);
+  const idx = d.trang || Array.from({ length: d.den - d.tu }, (_, i) => d.tu + i);
   (await nd.copyPages(nguon, idx)).forEach(p => nd.addPage(p));
   return { mime: 'application/pdf', data: cbBase64(await nd.save()) };
 }
@@ -347,25 +402,19 @@ async function cbCatDoan(nguon, d) {
  *  Gửi kèm biểu điểm chuẩn và AI ưu tiên để mọi phần, mọi lượt chấm theo cùng một cách. */
 async function cbGoiMotLuot(d) {
   const c = CB.ctx;
-  for (let lan = 0; ; lan++) {
-    try {
-      if (!d.tep) d.tep = d.nguon ? await cbCatDoan(d.nguon, d) : c.baiLamNguyen;
-      const r = await api.post('chamBaiPDF', {
-        namHoc: c.namHoc, lop: c.lop, mon: CB.mon, thangDiem: c.thang, ghiChu: c.ghiChu, dsHocSinh: c.dsTen,
-        dapAn: c.dapAn, baiLam: d.tep, doan: d.nguon && !d.nhom ? { tu: d.tu, soGan: d.soGan, soTrang: d.den - d.tu, tong: d.tong } : null,
-        nhom: d.nhom || null,
-        chiCham: d.chiCham || null, bieuDiem: c.bieuDiem || null, uuTienAI: c.ai || '', truTayXoa: c.truTayXoa !== false,
-        idToken: typeof AUTH === 'object' ? AUTH.token : ''
-      });
-      if (r && r.ai && !c.ai) c.ai = r.ai; // giữ cùng một AI cho các phần sau
-      return r;
-    } catch (e) {
-      if (CB_LOI_DUNG.test(e.message)) { CB.dung = true; throw e; }
-      if (CB_LOI_CAT.test(e.message) || lan >= CB_THU_LAI || CB.dung) throw e;
-      d.lanThu = lan + 1; capNhatTienDoCB();
-      await cbNghi(4000 * 3 ** lan);
-    }
-  }
+  return cbThuLai(async () => {
+    if (!d.tep) d.tep = d.nguon ? await cbCatDoan(d.nguon, d) : c.baiLamNguyen;
+    const r = await api.post('chamBaiPDF', {
+      namHoc: c.namHoc, lop: c.lop, mon: CB.mon, thangDiem: c.thang, ghiChu: c.ghiChu, dsHocSinh: c.dsTen,
+      dapAn: c.dapAn, baiLam: d.tep, doan: d.nguon && !d.nhom ? { tu: d.tu, soGan: d.soGan, soTrang: d.den - d.tu, tong: d.tong } : null,
+      nhom: d.nhom || null,
+      chiCham: d.chiCham || null, bieuDiem: c.bieuDiem || null, uuTienAI: c.ai || '', truTayXoa: c.truTayXoa !== false,
+      idToken: typeof AUTH === 'object' ? AUTH.token : ''
+    });
+    (r && r.ketQua || []).forEach(x => { x.ghiGoc = x.ghiChu || ''; }); // để tách cảnh báo web ghi thêm phía trước
+    if (r && r.ai && !c.ai) c.ai = r.ai; // giữ cùng một AI cho các phần sau
+    return r;
+  }, d);
 }
 /** Chấm một đoạn. AI trả lời bị cắt dở (đoạn có nhiều bài) thì chia đôi phần phân công và chấm từng nửa,
  *  để không mất cả đoạn bài như trước (trước đây thử lại nguyên đoạn 3 lần rồi báo lỗi). */
@@ -458,7 +507,8 @@ async function cbLapBieuDiem(c, khoa) {
 function capNhatTienDoCB() {
   const ds = CB.dangChay || CB.doan, xong = ds.filter(d => d.kq).length, loi = ds.filter(d => d.loi).length, thu = ds.filter(d => d.lanThu && !d.kq && !d.loi).length;
   const el = $('cbTrangThai');
-  if (el) el.textContent = `Đã chấm ${xong}/${ds.length} phần` + (thu ? ` · ${thu} phần đang thử lại` : '') + (loi ? ` · ${loi} phần lỗi` : '') + '…';
+  const soBai = k => k.reduce((s, d) => s + (d.nhom ? d.nhom.length : 0), 0), cho = Math.ceil((CB.choDen - Date.now()) / 1000);
+  if (el) el.textContent = (soBai(ds) ? `Đã chấm ${soBai(ds.filter(d => d.kq))}/${soBai(ds)} bài` : `Đã chấm ${xong}/${ds.length} phần`) + (cho > 0 ? ` · Gemini yêu cầu chờ ${cho} giây` : '') + (thu ? ` · ${thu} phần đang thử lại` : '') + (loi ? ` · ${loi} phần lỗi` : '') + '…';
 }
 async function cbChayCacDoan(ds) {
   let i = 0; CB.dangChay = ds;
@@ -471,25 +521,38 @@ async function cbChayCacDoan(ds) {
     }
   };
   try { await Promise.all(Array.from({ length: Math.min(CB_SONG_SONG, ds.length) }, lam)); }
-  finally { CB.dangChay = null; }
+  finally {
+    CB.dangChay = null;
+    // Dừng giữa chừng (hết hạn mức...): ghi rõ phần chưa chấm, để không hiểu nhầm là học sinh vắng và để bấm chấm tiếp được
+    ds.forEach(d => { if (!d.kq && !d.loi) d.loi = (ds.find(y => y.loi) || {}).loi || CB.loiHanMuc || 'Chưa chấm.'; });
+  }
 }
 
 async function chayChamBai() {
   if (!(await cbCoQuyen())) { cbKhoaNutCham(false); return; }
-  const d = CB.d, fa = $('cbDapAn').files[0], fb = $('cbBaiLam').files[0];
-  if (!fa || !fb) { bao('Chọn đủ file đáp án và file bài làm.', 'warn'); return; }
-  if (fa.size > CB_TOI_DA_DA_MB * 1048576 || fb.size > CB_TOI_DA_BAI_MB * 1048576) {
+  const d = CB.d, tep = CB.tep, fa = $('cbDapAn').files[0];
+  let fb = tep ? null : $('cbBaiLam').files[0];
+  if (!fa || (!tep && !fb)) { bao(tep ? 'Chọn file đáp án.' : 'Chọn đủ file đáp án và file bài làm.', 'warn'); return; }
+  if (fa.size > CB_TOI_DA_DA_MB * 1048576 || (fb && fb.size > CB_TOI_DA_BAI_MB * 1048576)) {
     bao(`File đáp án tối đa ${CB_TOI_DA_DA_MB} MB, file bài làm tối đa ${CB_TOI_DA_BAI_MB} MB.`, 'warn'); return;
   }
-  CB.mon = $('cbMon').value; CB.dung = false; CB.doan = []; CB.nen = ''; CB.bu = []; CB.loiHanMuc = '';
+  CB.mon = $('cbMon').value; CB.dung = false; CB.doan = []; CB.nen = ''; CB.bu = []; CB.loiHanMuc = ''; CB.choDen = 0;
   const btn = $('cbCham');
-  btn.disabled = true; $('cbKetQua').innerHTML = ''; $('cbTrangThai').textContent = 'Đang chuẩn bị file…'; tai(true);
+  CB.ban = true; btn.disabled = true; $('cbKetQua').innerHTML = ''; $('cbTrangThai').textContent = 'Đang chuẩn bị file…'; tai(true);
   try {
     // Nén lần lượt từng tệp (không song song để máy yếu, điện thoại đỡ hết bộ nhớ)
     const trangThai = t => { $('cbTrangThai').textContent = t; };
     const ta = await nenTep(fa, (i, n) => trangThai(`Đang nén file đáp án: trang ${i}/${n}…`));
     if (ta.sau > CB_DA_SAU_NEN_MB * 1048576) throw new Error(`File đáp án sau khi nén vẫn nặng ${nenMB(ta.sau)} (tối đa ${CB_DA_SAU_NEN_MB} MB). Hãy chụp/scan lại ít trang hơn.`);
-    const tb = await nenTep(fb, (i, n) => trangThai(`Đang nén file bài làm: trang ${i}/${n}…`));
+    let tb;
+    if (tep) { // bài trên hệ thống đã nén lúc tải lên, không nén lại để khỏi mất nét
+      trangThai('Đang lấy bài làm từ Drive…');
+      fb = await tep.lay();
+      tb = { u8: new Uint8Array(await fb.arrayBuffer()), mime: 'application/pdf', ten: tep.ten, truoc: fb.size, sau: fb.size };
+    } else tb = await nenTep(fb, (i, n) => trangThai(`Đang nén file bài làm: trang ${i}/${n}…`));
+    trangThai('Đang đọc quy tắc chấm…');
+    const quyTac = await cbLayQuyTac(CB.mon);
+    if (!quyTac) throw new Error(CB_LOI_BAN_CU); // bản cũ tự đoán ranh giới bài: thiếu em, tốn lượt
     CB.nen = [['đáp án', ta], ['bài làm', tb]].filter(([, t]) => t.sau < t.truoc)
       .map(([ten, t]) => `${ten} ${nenMB(t.truoc)} → ${nenMB(t.sau)}`).join('; ');
     trangThai(CB.nen ? `Đã nén ${CB.nen}. Đang chia phần để chấm…` : 'Đang chia phần để chấm…');
@@ -499,7 +562,7 @@ async function chayChamBai() {
       dsTen: d.hocSinh.map(h => h.hoTen), dapAn, baiLamNguyen: baiLam, haiLuot: (cbGhiLS('cbHaiLuot', $('cbHaiLuot').checked), $('cbHaiLuot').checked), truTayXoa: $('cbTayXoa').checked, ai: '', bieuDiem: null };
     // Nhận ra cùng đáp án / cùng file bài làm giữa các lần chấm (băm tệp gốc, không phụ thuộc cách nén)
     try {
-      const bamDA = await cbBam(fa, CB.ctx.thang, CB.mon, CB.ctx.ghiChu, CB_MUC_CHAM);
+      const bamDA = await cbBam(fa, CB.ctx.thang, CB.mon, CB.ctx.ghiChu, CB_MUC_CHAM, ...(quyTac.ma ? [quyTac.ma] : []));
       CB.ctx.bamDA = bamDA;
       CB.ctx.khoaKQ = 'cbKQ:' + await cbBam(bamDA, fb, d.lop, CB.ctx.truTayXoa ? 'tx' : '');
       trangThai('Đang lập biểu điểm chuẩn từ đáp án…');
@@ -512,17 +575,12 @@ async function chayChamBai() {
         nguon = await PDFLib.PDFDocument.load(tb.u8, { ignoreEncryption: true });
       } catch (e) { bao('Không cắt được file PDF, sẽ gửi cả file (chậm hơn, dễ lỗi với file dài).', 'warn'); }
     }
-    // Bước 1: bản đồ trang (trang nào của em nào). Lỗi thì quay về cách cũ: cắt đoạn 8 trang, AI tự tìm bài.
+    // Bước 1: bản đồ trang (trang nào của em nào). Lỗi thì dừng: chấm khi chưa rõ trang của em nào sẽ thiếu bài và tốn lượt AI.
     CB.banDo = null;
     if (nguon && nguon.getPageCount() > 1) {
-      try {
-        const bd = await cbLapBanDo(nguon);
-        const bai = cbBaiTheoBanDo(bd.trang);
-        if (bai.length) { CB.banDo = { ...bd, bai }; CB.doan = cbXepNhom(bai, nguon); }
-      } catch (e) {
-        if (CB_LOI_DUNG.test(e.message)) throw e;
-        bao('Không lập được bản đồ trang (' + e.message + '), chấm theo cách cũ.', 'warn');
-      }
+      const bd = await cbLapBanDo(nguon), bai = cbBaiTheoBanDo(bd.trang);
+      if (!bai.length) throw new Error('Không tìm thấy bài làm nào trong tệp.');
+      CB.banDo = { ...bd, bai }; CB.doan = cbXepNhom(bai, nguon);
     }
     if (!CB.doan.length) CB.doan = nguon && nguon.getPageCount() > CB_GAN
       ? cbLapKeHoach(nguon.getPageCount()).map(k => ({ ...k, nguon }))
@@ -537,12 +595,16 @@ async function chayChamBai() {
     hoanTatChamBai();
     // Còn học sinh chưa thấy bài: tự tìm lại một lần (cắt lệch nửa đoạn để bài ở chỗ chia phần nằm trọn trong một phần)
     // Bỏ qua khi có phần lỗi/hết hạn mức: giáo viên bấm "Chấm lại phần lỗi" trước, tránh tốn thêm lượt AI vô ích
-    if (!CB.dung && !CB.doan.some(x => x.loi) && CB.dong.length && cbHocSinhThieu().length) await chamLaiHocSinhThieu(true);
+    // Đã có bản đồ trang thì mọi trang đều đã được chấm: em còn thiếu là vắng hoặc chưa khớp tên, quét lại cả tệp chỉ tốn lượt
+    if (!CB.banDo && !CB.dung && !CB.doan.some(x => x.loi) && CB.dong.length && cbHocSinhThieu().length) await chamLaiHocSinhThieu(true);
+    // Chấm trọn cả lớp thì xuất luôn báo cáo Word; sửa điểm xong bấm nút để tải lại
+    if (!CB.dung && !CB.doan.some(x => x.loi) && CB.dong.some(x => x.trinhBay)) cbTaiWord();
   } catch (e) {
     $('cbTrangThai').textContent = '';
     const chuaCo = /action|không hợp lệ|unknown/i.test(e.message);
     bao(chuaCo ? 'Máy chủ chưa có chức năng chấm bài: dán ChamBaiPDF.gs vào Apps Script và triển khai phiên bản mới.' : e.message, 'err');
-  } finally { tai(false); cbCoQuyen().then(cbKhoaNutCham); }
+    if (!chuaCo) $('cbKetQua').innerHTML = `<div class="empty cb-loi">⚠ ${esc(e.message)}</div>`; // thông báo nổi tự ẩn sau vài giây, lỗi dài cần giữ lại để đọc
+  } finally { CB.ban = false; tai(false); cbCoQuyen().then(cbKhoaNutCham); }
 }
 
 /** Gộp kết quả các đoạn đã xong, hiện bảng đối chiếu; đoạn lỗi được liệt kê kèm nút chấm lại. */
@@ -555,8 +617,9 @@ function hoanTatChamBai() {
   // Bài tìm thêm khi "Chấm lại học sinh còn thiếu": giữ lại nếu lần chấm chính vẫn chưa có học sinh đó
   const co = new Set(CB.dong.filter(x => x.idx >= 0).map(x => x.idx));
   CB.bu.forEach(x => { if (!co.has(x.idx)) { CB.dong.push({ ...x }); co.add(x.idx); } });
+  CB.dong.forEach(x => { if (x.trungTen) x.idx = -1; });
   // Tên chưa khớp: gợi ý em gần giống nhất trong số em chưa có bài (vẫn tô vàng để kiểm tra)
-  CB.dong.filter(x => x.idx < 0 && x.hoTenDoc).forEach(x => {
+  CB.dong.filter(x => x.idx < 0 && x.hoTenDoc && !x.trungTen).forEach(x => {
     const conThieu = d.hocSinh.map((_, i) => i).filter(i => !CB.dong.some(y => y.idx === i));
     const i = cbGoiYTen(x.hoTenDoc, d.hocSinh, conThieu);
     if (i >= 0) { x.idx = i; x.xemLai = true; x.ghiChu = `Tên trên bài gần giống "${d.hocSinh[i].hoTen}", đã gợi ý; kiểm tra lại. ` + (x.ghiChu || ''); }
@@ -579,7 +642,7 @@ function cbThanhDong(x, d, thang) {
   // Bài chưa hết ở trang cuối của phần gửi đi: có thể thiếu trang sau, đánh dấu xem lại
   let ghiChu = x.baiDo ? 'Bài có thể bị cắt (còn trang sau chưa đọc được), nên xem lại. ' + (x.ghiChu || '') : (x.ghiChu || '');
   if (x.lech) ghiChu = `Hai lượt AI chấm lệch quá 1 điểm: ${cbSo(x.lech[0])} và ${cbSo(x.lech[1])} (thang ${thang}). Chưa điền, cô/thầy chấm lại bài này. ` + ghiChu;
-  return { ...x, ghiChu, xemLai: x.xemLai || !!x.baiDo || !!x.lech, diem, diemDe: so, idx: cbKhop(x.hoTenDoc, d.hocSinh) };
+  return { ...x, ghiChu, xemLai: x.xemLai || !!x.baiDo || !!x.lech || !!(x.canXemLai || []).length, diem, diemDe: so, idx: cbKhop(x.hoTenDoc, d.hocSinh) };
 }
 
 /** So với lần chấm trước của CÙNG file bài làm + cùng đáp án (lưu trên máy này): lệch quá 1 điểm thì để trống, tô vàng.
@@ -661,11 +724,18 @@ async function chamLaiDoanLoi() {
   hoanTatChamBai();
 }
 
+/** Đối chiếu trang: mọi trang của tệp thuộc bài nào, trang nào trống. */
+function cbTomTatTrang() {
+  const t = CB.banDo.trang, trong = t.map((x, i) => x && x.loai === 'trong' ? i + 1 : 0).filter(Boolean), sot = t.map((x, i) => x ? 0 : i + 1).filter(Boolean);
+  return `Đã xem ${t.length - sot.length}/${t.length} trang: ${CB.banDo.bai.length} bài trên sĩ số ${CB.d.hocSinh.length}` + (trong.length ? `, trang trống ${trong.join(', ')}` : '')
+    + (sot.length ? `, trang ${sot.join(', ')} AI không trả lời nên tính vào bài liền trước` : '') + ' (bấm để xem trang của từng em)';
+}
+
 /* ---- Bảng đối chiếu để giáo viên duyệt ---- */
 function veKetQuaChamBai(canhBao = [], loi = []) {
   const d = CB.d;
   const opt = i => `<option value="-1">— bỏ qua —</option>` + d.hocSinh.map((h, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${esc(h.hoTen)}</option>`).join('');
-  const nhan = CB_NHAN_TIN;
+  const nhan = CB_NHAN_TIN, dien = !CB.tep || CB.tep.dien;
   CB.xuat = { canhBao, loi };
   $('cbKetQua').innerHTML = `
     ${canhBao.length ? `<div class="empty cb-canh-bao">⚠ ${canhBao.map(esc).join('<br>')}</div>` : ''}
@@ -673,7 +743,7 @@ function veKetQuaChamBai(canhBao = [], loi = []) {
     ${loi.length ? `<div class="empty cb-loi">⚠ ${loi.length} phần chưa chấm được (${loi.map(x => x.nguon ? `trang ${x.tu + 1}–${x.tu + x.soGan}` : 'cả file').join('; ')}): ${esc(loi[0].loi)}<br>
       <button class="btn small" id="cbChamLai">🔁 Chấm lại phần lỗi</button></div>` : ''}
     ${CB.nen ? `<p class="muted">Đã nén trước khi gửi: ${esc(CB.nen)}.</p>` : ''}
-    ${CB.banDo ? `<details class="muted"><summary>Bản đồ trang: ${CB.banDo.bai.length} bài (AI xác định trang của từng em trước khi chấm)</summary><ul>${CB.banDo.bai.map(b => `<li>Trang ${b.tu + 1}${b.den - b.tu > 1 ? '–' + b.den : ''}: ${esc(b.hoTen || '(không thấy tên)')}${b.lop ? ` · lớp ghi "${esc(b.lop)}"` : ''}</li>`).join('')}</ul>${CB.banDo.canhBao.length ? `<p>⚠ ${esc(CB.banDo.canhBao.join(' '))}</p>` : ''}</details>` : ''}
+    ${CB.banDo ? `<details class="muted"><summary>${cbTomTatTrang()}</summary><ul>${CB.banDo.bai.map(b => `<li>Trang ${b.tu + 1}${b.den - b.tu > 1 ? '–' + b.den : ''}: ${esc(b.hoTen || '(không thấy tên)')}${b.lop ? ` · lớp ghi "${esc(b.lop)}"` : ''}</li>`).join('')}</ul>${CB.banDo.canhBao.length ? `<p>⚠ ${esc(CB.banDo.canhBao.join(' '))}</p>` : ''}</details>` : ''}
     <p class="muted">AI nhận ${CB.dong.length} bài${CB.ctx.bieuDiem ? `, chấm theo biểu điểm chuẩn ${CB.ctx.bieuDiem.length} câu` : ''}${CB.ctx.haiLuot ? ', mỗi bài chấm 2 lượt' : ''}. Dòng <span class="cb-vang">vàng</span> cần xem lại (chưa khớp tên, độ tin cậy thấp, hoặc hai lượt chấm lệch nhau).</p>
     ${CB.ctx.bieuDiem ? `<details class="muted"><summary>Xem biểu điểm chuẩn AI dùng để chấm</summary><ul>${CB.ctx.bieuDiem.map(c => `<li><b>Câu ${esc(c.cau)}</b> (${cbSo(c.diemToiDa)} đ): ${c.phan.map(p => `${esc(p.ten)} – ${cbSo(p.diem)}`).join('; ')}</li>`).join('')}</ul></details>` : ''}
     <table class="ll-bang cb-bang"><thead><tr><th>Tên trên bài</th><th>Học sinh trong lớp</th><th>Điểm</th><th>Tin cậy</th><th>Ghi chú</th></tr></thead>
@@ -682,20 +752,31 @@ function veKetQuaChamBai(canhBao = [], loi = []) {
       <td><select class="cb-hs">${opt(x.idx)}</select></td>
       <td><input class="cb-diem" type="text" inputmode="decimal" size="4" value="${x.diem === null ? '' : x.diem}"${x.lech || x.lechLanTruoc !== undefined ? ' placeholder="chấm tay"' : ''}></td>
       <td>${nhan[x.doTinCay] || '–'}</td>
-      <td class="muted"${(x.ghiChu || '').length > 220 ? ` title="${esc(x.ghiChu)}"` : ''}>${esc(cbRutGon(x.ghiChu))}${x.trang ? ` <small>(trang ${esc(x.trang)})</small>` : ''}</td></tr>`).join('')}</tbody></table>
+      <td class="muted">${(x.canXemLai || []).length ? `<b>⚠ Cần xem lại:</b> ${esc(x.canXemLai.join('; '))}<br>` : ''}<span${(x.ghiChu || '').length > 220 ? ` title="${esc(x.ghiChu)}"` : ''}>${esc(cbRutGon(x.ghiChu))}</span>${x.trang ? ` <small>(trang ${esc(x.trang)})</small>` : ''}</td></tr>`).join('')}</tbody></table>
     <div id="cbThieu" class="muted"></div>
-    <label class="cb-ghide"><input type="checkbox" id="cbTichThem" checked> Cả học sinh chưa tích chọn (đã đạt): tự tích chọn và điền điểm</label>
-    <label class="cb-ghide"><input type="checkbox" id="cbGhiDe"> Ghi đè cả ô đã có điểm</label>
-    <div class="cb-act"><button class="btn primary" id="cbDien">⬇️ Điền vào bảng nhập điểm</button>
-      ${CB.dong.length ? '<button class="btn ghost" id="cbExcel">📊 Tải Excel đối chiếu</button>' : ''}</div>`;
+    ${dien ? '' : `<p class="cb-canh-bao">${esc(CB.tep.lyDo)} Hãy tải báo cáo Word hoặc Excel đối chiếu để lấy điểm.</p>`}
+    <div${dien ? '' : ' hidden'}><label class="cb-ghide"><input type="checkbox" id="cbTichThem" checked> Cả học sinh chưa tích chọn (đã đạt): tự tích chọn và điền điểm</label>
+    <label class="cb-ghide"><input type="checkbox" id="cbGhiDe"> Ghi đè cả ô đã có điểm</label></div>
+    <div class="cb-act">${dien ? '<button class="btn primary" id="cbDien">⬇️ Điền vào bảng nhập điểm</button>' : ''}
+      ${CB.dong.length ? '<button class="btn ghost" id="cbExcel">📊 Tải Excel đối chiếu</button>' : ''}
+      ${CB.dong.some(x => x.trinhBay) ? '<button class="btn ghost" id="cbWord">📝 Tải báo cáo Word</button>' : ''}</div>`;
   const bang = $('cbKetQua');
   bang.querySelectorAll('tbody tr').forEach(tr => {
     const x = CB.dong[+tr.dataset.k];
-    tr.querySelector('.cb-hs').onchange = e => { x.idx = +e.target.value; capNhatThieuCB(); };
-    tr.querySelector('.cb-diem').oninput = e => { const v = docDiem(e.target.value); x.diem = v === null ? null : v; };
+    tr.querySelector('.cb-hs').onchange = e => {
+      const i = +e.target.value, giu = i < 0 ? null : CB.dong.find(y => y !== x && y.idx === i);
+      if (giu) { // mỗi em chỉ một bài: báo ngay và trả về lựa chọn cũ
+        e.target.value = x.idx;
+        bao(`Trùng: ${d.hocSinh[i].hoTen} đã được chọn cho bài "${giu.hoTenDoc || 'không rõ tên'}". Chọn em khác, hoặc chuyển bài kia về "bỏ qua" trước.`, 'err');
+        return;
+      }
+      x.idx = i; capNhatThieuCB();
+    };
+    tr.querySelector('.cb-diem').oninput = e => { const v = docDiem(e.target.value); x.diem = v === null ? null : v; x.suaTay = true; };
   });
-  $('cbDien').onclick = dienDiemChamBai;
+  if (dien) $('cbDien').onclick = dienDiemChamBai;
   if ($('cbExcel')) $('cbExcel').onclick = () => cbTaiExcel().catch(e => bao(e.message, 'err'));
+  if ($('cbWord')) $('cbWord').onclick = () => cbTaiWord();
   if ($('cbChamLai')) $('cbChamLai').onclick = chamLaiDoanLoi;
   capNhatThieuCB();
 }
@@ -710,13 +791,16 @@ function capNhatThieuCB() {
   const loi = (CB.doan || []).filter(x => x.loi);
   // Có phần chưa chấm được thì nói rõ: các em "chưa thấy bài" có thể nằm trong phần đó, không phải vắng
   const luuY = loi.length ? ` <b>Lưu ý: còn ${loi.length} phần chưa chấm được (${loi.map(x => x.nguon ? `trang ${x.tu + 1}–${x.tu + x.soGan}` : 'cả file').join('; ')}), bài của các em này có thể nằm ở đó.</b>` : '';
-  $('cbThieu').innerHTML = thieu.length ? `Chưa thấy bài của ${thieu.length} học sinh: ${esc(thieu.join(', '))}.${luuY}`
-    + ` <button class="btn small" id="cbChamThieu">🔎 Chấm lại học sinh còn thiếu</button>` : 'Đã có bài của mọi học sinh trong lớp.';
+  const la = CB.dong.filter(x => x.idx < 0).map(x => x.trang);
+  $('cbThieu').innerHTML = thieu.length ? `Chưa có bài của ${thieu.length} học sinh: ${esc(thieu.join(', '))}.${luuY}`
+    + (la.length ? ` <b>Còn ${la.length} bài chưa khớp tên (trang ${esc(la.join(', '))}): chọn đúng học sinh ở bảng trên.</b>` : CB.banDo && !loi.length ? ' Mọi trang của tệp đã được chấm, các em này có thể vắng hoặc bài chưa được quét.' : '')
+    + (CB.banDo ? '' : ` <button class="btn small" id="cbChamThieu">🔎 Chấm lại học sinh còn thiếu</button>`) : 'Đã có bài của mọi học sinh trong lớp.';
   if ($('cbChamThieu')) $('cbChamThieu').onclick = () => chamLaiHocSinhThieu().catch(e => { tai(false); bao(e.message, 'err'); });
 }
 
 /* ---- Điền điểm vào đúng ô (môn, học sinh): cột "Lần này" của môn đã chọn (ô nhập có data-mon + data-i) ---- */
 function dienDiemChamBai() {
+  if (state.lop !== CB.d) { bao(`Bảng nhập điểm đang mở không phải của lần chấm này (lớp ${CB.d.lop}). Tải Excel đối chiếu để giữ điểm, hoặc mở lại lớp rồi chấm lại.`, 'err'); return; }
   const dem = new Map();
   CB.dong.forEach(x => { if (x.idx >= 0) dem.set(x.idx, (dem.get(x.idx) || 0) + 1); });
   const trung = [...dem].filter(([, n]) => n > 1).map(([i]) => CB.d.hocSinh[i].hoTen);
@@ -793,7 +877,7 @@ async function cbTaiExcel() {
     const hs = x.idx >= 0 ? d.hocSinh[x.idx].hoTen : '';
     const cau = Array.isArray(x.chiTiet) ? x.chiTiet.map(c => `${c.cau}: ${c.diem === null ? '?' : String(c.diem).replace('.', ',')}`).join('; ') : '';
     [k + 1, x.trang ? Number(x.trang) || x.trang : '', x.hoTenDoc, hs, x.diem === null ? '' : x.diem, x.diemDe === null || x.diemDe === undefined ? '' : x.diemDe,
-      CB_NHAN_TIN[x.doTinCay] || '', can ? 'Có' : 'Không', cau, x.ghiChu || ''].forEach((v, c) => dat(r, c, v, st([0, 1, 4, 5, 6, 7].includes(c) ? S.giua : S.o)));
+      CB_NHAN_TIN[x.doTinCay] || '', can ? 'Có' : 'Không', cau, ((x.canXemLai || []).length ? 'Cần xem lại: ' + x.canXemLai.join('; ') + '. ' : '') + (x.ghiChu || '')].forEach((v, c) => dat(r, c, v, st([0, 1, 4, 5, 6, 7].includes(c) ? S.giua : S.o)));
     dat(r, 10, '', S.nhap);
     const ex = r + 1;
     const o = dat(r, 11, '', S.nhap); o.f = `IF(OR(K${ex}="",E${ex}=""),"",K${ex}-E${ex})`; delete o.v;
